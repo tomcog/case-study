@@ -32,10 +32,11 @@
 // doesn't (see driver.ts). A mark is still worth adding to anything a demo
 // leans on, since it survives a re-ingest that moves the element.
 import { plainCopy } from "../ui/renderStyledText.js";
-/** What a new project starts as: one step, running nothing, with no copy —
+import { newScreen } from "../slide.js";
+/** What a new project starts as: one step displaying a blank slide, running nothing, with no copy —
  * an unfilled field is left out of the layout rather than shown as a stand-in. */
 export const DEFAULT_WALKTHROUGH = {
-    steps: [{ id: "step-1", advance: { on: "manual" } }],
+    steps: [{ id: "step-1", content: { kind: "slide", screen: newScreen() }, advance: { on: "manual" } }],
 };
 /** What a step shows, defaulted. */
 export const contentOf = (step) => step?.content ?? { kind: "app" };

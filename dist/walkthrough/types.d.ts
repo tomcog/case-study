@@ -215,7 +215,7 @@ export interface WalkthroughContent {
     };
     steps: WalkthroughStep[];
 }
-/** What a new project starts as: one step, running nothing, with no copy —
+/** What a new project starts as: one step displaying a blank slide, running nothing, with no copy —
  * an unfilled field is left out of the layout rather than shown as a stand-in. */
 export declare const DEFAULT_WALKTHROUGH: WalkthroughContent;
 /** What a step shows, defaulted. */

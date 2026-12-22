@@ -40,21 +40,23 @@ const ADVANCE_KINDS: { value: StepAdvance["on"]; label: string; hint: string }[]
 ];
 
 const CONTENT_KINDS: { value: StepContent["kind"]; label: string; hint: string }[] = [
+  { value: "slide", label: "Slide", hint: "A composed slide, full screen. It carries its own copy, so the panel steps aside for it." },
+  { value: "image", label: "Image", hint: "A still. Whatever the step is running keeps running behind it." },
   { value: "app", label: "App", hint: "The app this step is running. The reader uses it, and the step can watch what they do." },
   { value: "embed", label: "URL", hint: "Any page in a frame — a Figma prototype, a live site. The reader can click inside it; nothing out here can see them do it." },
-  { value: "image", label: "Image", hint: "A still. Whatever the step is running keeps running behind it." },
-  { value: "slide", label: "Slide", hint: "A composed slide, full screen. It carries its own copy, so the panel steps aside for it." },
 ];
 
 const uid = () => `step-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000)}`;
 
 /** A step inserted after `after` starts out running the same app, so it carries on in it
  * rather than stopping it. It's a starting value: the step stores it and owns it from here.
+ * It displays a slide until another display is picked.
  * It has no copy: a field the author hasn't filled is left out of the panel, so stand-in
  * text would only be something to find and delete. The inputs say what goes in them. */
 const newStep = (after?: WalkthroughStep): WalkthroughStep => ({
   id: uid(),
   app: after?.app,
+  content: { kind: "slide", screen: newScreen() },
   advance: { on: "manual" },
 });
 
@@ -472,73 +474,6 @@ export function WalkthroughBuilder({ content, setContent, apps = [], projectName
 
         {/* Inspector */}
         <div style={inspector}>
-          <Field label="App" collapsible>
-            <select
-              value={step.app ?? ""}
-              onChange={(e) => update({ app: e.target.value || undefined })}
-              style={{ ...inputStyle, cursor: "pointer" }}
-            >
-              <option value="">None — no app running</option>
-              {offered.map((a) => (
-                <option key={a.id} value={a.id}>{a.label}{a.hidden ? " (hidden)" : ""}</option>
-              ))}
-            </select>
-            {!apps.length && (
-              <p style={hint}>
-                No apps in the pool yet — ingest one on the Apps screen and every project can run it.
-              </p>
-            )}
-            {!!step.app && (
-              <p style={hint}>
-                {boots
-                  ? `Boots ${appName(apps, step.app)}. The steps after it keep it running, so whatever the reader does carries forward.`
-                  : `${appName(apps, step.app)} is already running from the step before, and keeps whatever the reader did.`}
-              </p>
-            )}
-            {!step.app && <p style={hint}>Nothing runs behind this step. It can still display a URL or an image.</p>}
-
-            {/* The step that boots the app decides where it opens. On the rest
-                it is already open and the reader may have moved around in it,
-                so a blank screen leaves them there and only a named one moves
-                the app. */}
-            {!!step.app && (
-              <>
-                <label style={{ ...hint, display: "block", marginTop: 12 }}>Screen</label>
-                <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                  <input
-                    value={step.start ?? ""}
-                    onChange={(e) => update({ start: e.target.value || undefined })}
-                    placeholder={boots ? "#/orders" : "Where the reader left it"}
-                    style={inputStyle}
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => driver && update({ start: driver.currentPath() || undefined })}
-                    disabled={!driver}
-                    style={nowrap}
-                    title="Use the screen the app is showing"
-                  >
-                    Use current
-                  </Button>
-                </div>
-                {misroute && (
-                  <div style={warn}>
-                    <span>
-                      That isn't a screen — it's an address. A screen is a route <strong>inside</strong> {appName(apps, step.app)},
-                      like <code>#/orders</code>. To show something else, change the app above or this step's Display.
-                    </span>
-                  </div>
-                )}
-                <p style={hint}>
-                  {boots
-                    ? "Where the app opens. Navigate it on the left and press Use current rather than typing one."
-                    : "Leave it blank to keep the app wherever the reader left it, or name a screen to take it there. Navigate it on the left and press Use current rather than typing one."}
-                </p>
-              </>
-            )}
-          </Field>
-
           <Field label="Display" collapsible>
             <SegmentedControl size="md" aria-label="What this step displays" style={track}>
               {CONTENT_KINDS.map((k) => (
@@ -613,6 +548,77 @@ export function WalkthroughBuilder({ content, setContent, apps = [], projectName
               </>
             )}
           </Field>
+
+          {/* Only a step displaying its app picks one here. Any other display
+              leaves the app it was set to running behind it. */}
+          {shown.kind === "app" && (
+            <Field label="App" collapsible>
+              <select
+                value={step.app ?? ""}
+                onChange={(e) => update({ app: e.target.value || undefined })}
+                style={{ ...inputStyle, cursor: "pointer" }}
+              >
+                <option value="">None — no app running</option>
+                {offered.map((a) => (
+                  <option key={a.id} value={a.id}>{a.label}{a.hidden ? " (hidden)" : ""}</option>
+                ))}
+              </select>
+              {!apps.length && (
+                <p style={hint}>
+                  No apps in the pool yet — ingest one on the Apps screen and every project can run it.
+                </p>
+              )}
+              {!!step.app && (
+                <p style={hint}>
+                  {boots
+                    ? `Boots ${appName(apps, step.app)}. The steps after it keep it running, so whatever the reader does carries forward.`
+                    : `${appName(apps, step.app)} is already running from the step before, and keeps whatever the reader did.`}
+                </p>
+              )}
+              {!step.app && <p style={hint}>Nothing runs behind this step. It can still display a URL or an image.</p>}
+
+              {/* The step that boots the app decides where it opens. On the rest
+                  it is already open and the reader may have moved around in it,
+                  so a blank screen leaves them there and only a named one moves
+                  the app. */}
+              {!!step.app && (
+                <>
+                  <label style={{ ...hint, display: "block", marginTop: 12 }}>Screen</label>
+                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                    <input
+                      value={step.start ?? ""}
+                      onChange={(e) => update({ start: e.target.value || undefined })}
+                      placeholder={boots ? "#/orders" : "Where the reader left it"}
+                      style={inputStyle}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => driver && update({ start: driver.currentPath() || undefined })}
+                      disabled={!driver}
+                      style={nowrap}
+                      title="Use the screen the app is showing"
+                    >
+                      Use current
+                    </Button>
+                  </div>
+                  {misroute && (
+                    <div style={warn}>
+                      <span>
+                        That isn't a screen — it's an address. A screen is a route <strong>inside</strong> {appName(apps, step.app)},
+                        like <code>#/orders</code>. To show something else, change the app above or this step's Display.
+                      </span>
+                    </div>
+                  )}
+                  <p style={hint}>
+                    {boots
+                      ? "Where the app opens. Navigate it on the left and press Use current rather than typing one."
+                      : "Leave it blank to keep the app wherever the reader left it, or name a screen to take it there. Navigate it on the left and press Use current rather than typing one."}
+                  </p>
+                </>
+              )}
+            </Field>
+          )}
 
           <Field label="Does" collapsible>
             {(step.actions ?? []).map((action, at) => (
