@@ -1,0 +1,288 @@
+{
+  "schemaVersion": 6,
+  "title": "Ticketmaster Events",
+  "draft": true,
+  "steps": [
+    {
+      "id": "step-mxxw8gsi-872",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-1797894960504-979",
+          "layout": "cover",
+          "basicTheme": "image",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "eyebrow": "",
+          "title": "Events",
+          "body": "Self-service event creation & management for Ticketmaster clients\n\nDecember 22, 2026",
+          "imageUrl": "/projects/events-presentation/images/events-bg-blue-crowd.jpg",
+          "showLogo": true,
+          "linkAction": "next",
+          "linkLabel": "Begin"
+        }
+      }
+    },
+    {
+      "id": "slide-1",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-1",
+          "layout": "overview",
+          "basicTheme": "red",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "In the beginning...",
+          "imageUrl": "/projects/events-presentation/images/legacy-computer-lady.webp",
+          "overlay": false,
+          "body": "Ticketmaster was founded in 1974.\n\nSo was its technology.",
+          "introImageSide": "left",
+          "basicTextSide": "right",
+          "imageTextDark": false,
+          "introImage": true,
+          "list": [
+            "Legacy systems going back decades",
+            "Disjointed tools developed in isolation",
+            "Lack of client-facing capabilities created dependency on (and expense for) Ticketmaster"
+          ],
+          "linkAction": "next"
+        }
+      }
+    },
+    {
+      "id": "slide-2",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-2",
+          "layout": "overview",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "Step 1: {Research}",
+          "body": "",
+          "list": [
+            "Event creation isn't always linear",
+            "Majority of time spent on map-based operations",
+            "Some pain points couldn't wait"
+          ],
+          "introImage": true,
+          "imageUrl": "/projects/events-presentation/images/research-journey-map.webp",
+          "introImageSide": "right"
+        }
+      }
+    },
+    {
+      "id": "slide-3",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-3",
+          "layout": "cover",
+          "basicTheme": "image",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "",
+          "body": "",
+          "imageUrl": "/projects/events-presentation/images/whiteboard.png",
+          "overlay": false
+        }
+      }
+    },
+    {
+      "id": "slide-4",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-4",
+          "layout": "basic1",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "Demo: event list"
+        }
+      }
+    },
+    {
+      "id": "slide-5",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-5",
+          "layout": "basic1",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "Demo: dashboard (DISCO)"
+        }
+      }
+    },
+    {
+      "id": "slide-6",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-6",
+          "layout": "basic1",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "Details"
+        }
+      }
+    },
+    {
+      "id": "slide-7",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-7",
+          "layout": "basic1",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "Seat map"
+        }
+      }
+    },
+    {
+      "id": "slide-8",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-8",
+          "layout": "basic1",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "The kill demo"
+        }
+      }
+    },
+    {
+      "id": "slide-9",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-9",
+          "layout": "basic1",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "Offers"
+        }
+      }
+    },
+    {
+      "id": "slide-10",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-10",
+          "layout": "basic1",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "Publish"
+        }
+      }
+    },
+    {
+      "id": "slide-11",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-11",
+          "layout": "basic1",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "Zoom out"
+        }
+      }
+    },
+    {
+      "id": "slide-12",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-12",
+          "layout": "basic1",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "Aurora and close"
+        }
+      }
+    }
+  ],
+  "preview": {
+    "logo": "/projects/events-presentation/images/ticketmaster-logo-white.svg"
+  }
+}
