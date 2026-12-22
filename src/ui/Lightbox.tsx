@@ -45,7 +45,11 @@ export function Lightbox({
 
   return createPortal(
     <div
-      onClick={onClose}
+      // React passes a portal's clicks on to whatever rendered it. A slide would take one as a click to go on.
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
       style={{
         position: "fixed",
         inset: 0,
@@ -178,7 +182,11 @@ export function LightboxTrigger({
 
   return (
     <div
-      onClick={onOpen}
+      // Opening the image is all this click does: a slide also advances on a click.
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen();
+      }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       title={title}
