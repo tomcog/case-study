@@ -50,6 +50,7 @@ export interface Screen {
     metrics?: Metric[];
     items?: OverviewItem[];
     images?: GalleryImage[];
+    notes?: string;
 }
 export interface ProjectPreview {
     image?: string;

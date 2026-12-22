@@ -85,6 +85,6 @@ export function SlideFields({ screen, update, logoSrc }) {
                                         border: active ? `1.5px solid ${ACCENT}` : "1px solid #dcd8d2",
                                         background: active ? "#fff5f6" : "#fff", color: "#1a1a1a", textTransform: "capitalize",
                                     }, children: [_jsx("span", { style: { width: 14, height: 14, borderRadius: 4, background: THEMES[t].bg, border: "1px solid #cfcbc4" } }), t] }, t));
-                            }) }) }), _jsx(Field, { label: "Accent", children: _jsx(ColorInput, { label: "Accent", value: screen.accent, onChange: (v) => update({ accent: v }) }) })] }))] }));
+                            }) }) }), _jsx(Field, { label: "Accent", children: _jsx(ColorInput, { label: "Accent", value: screen.accent, onChange: (v) => update({ accent: v }) }) })] })), _jsx(Field, { label: "Notes", children: _jsx("textarea", { "aria-label": "Notes", value: screen.notes ?? "", onChange: (e) => update({ notes: e.target.value || undefined }), placeholder: "Only shown here, never on the slide", rows: 5, style: { ...inputStyle, resize: "vertical" } }) })] }));
 }
 //# sourceMappingURL=slide.js.map

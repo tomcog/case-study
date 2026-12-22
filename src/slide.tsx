@@ -303,6 +303,10 @@ export function SlideFields({ screen, update, logoSrc }: {
             </Field>
           </>
         )}
+
+        <Field label="Notes">
+          <textarea aria-label="Notes" value={screen.notes ?? ""} onChange={(e) => update({ notes: e.target.value || undefined })} placeholder="Only shown here, never on the slide" rows={5} style={{ ...inputStyle, resize: "vertical" }} />
+        </Field>
     </>
   );
 }

@@ -73,6 +73,7 @@ export interface Screen {
   metrics?: Metric[];
   items?: OverviewItem[];
   images?: GalleryImage[];
+  notes?: string;       // the author's notes, on every layout: only the builder shows them, and nothing draws them
 }
 
 export interface ProjectPreview {
