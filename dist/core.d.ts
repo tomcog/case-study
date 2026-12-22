@@ -76,9 +76,9 @@ export declare function themeColors(screen: Screen): {
     fg: string;
 };
 /** The color that bleeds to the viewport edges behind the 16:9 stage. A Title
- * Card with a solid theme bleeds that solid color (white / red / black) full —
- * just like an image theme bleeds its picture — instead of showing the plain
- * light/dark theme color in the letterbox margins. */
+ * Card, Basic 1-column or Quote with a solid theme bleeds that solid color
+ * (white / red / black) full — just like an image theme bleeds its picture —
+ * instead of showing the plain light/dark theme color in the letterbox margins. */
 export declare function bleedBg(screen: Screen): string;
 export declare const EASE: readonly [0.22, 1, 0.36, 1];
 export declare const STAGE_W = 1280;
@@ -101,8 +101,9 @@ export declare function BleedBackdrop({ url, overlay, mono, half }: {
 }): import("react").JSX.Element;
 /** Which background image (if any) escapes the 16:9 stage to bleed the whole
  * container: the Basic 2-column "bleed" image (its half) and every Image-theme
- * background. An Intro's halves bleed too: the theme's color behind its text,
- * and its image, when it has one, over whichever half it is on. */
+ * background. The halves of a Basic 2-column and an Intro bleed too: the
+ * theme's color behind the text, and an Intro's image, when it has one, over
+ * whichever half it is on. */
 export declare function backdropFor(screen: Screen): React.ReactNode;
 export declare const screenVariants: Variants;
 export declare const reducedScreenVariants: Variants;
@@ -167,7 +168,6 @@ export declare function ShowcaseDots({ notes, accent, onMove }: {
 }): import("react").JSX.Element;
 export declare const B_M = 120;
 export declare const B_COL = 460;
-export declare const B_HALF: number;
 export declare const B_GAP = 32;
 export declare const B_RADIUS = 13;
 export declare const B_IMG_H = 480;

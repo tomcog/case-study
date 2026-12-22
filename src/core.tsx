@@ -118,15 +118,21 @@ export function themeColors(screen: Screen): { bg: string; fg: string } {
 }
 
 /** The color that bleeds to the viewport edges behind the 16:9 stage. A Title
- * Card with a solid theme bleeds that solid color (white / red / black) full —
- * just like an image theme bleeds its picture — instead of showing the plain
- * light/dark theme color in the letterbox margins. */
+ * Card, Basic 1-column or Quote with a solid theme bleeds that solid color
+ * (white / red / black) full — just like an image theme bleeds its picture —
+ * instead of showing the plain light/dark theme color in the letterbox margins. */
 export function bleedBg(screen: Screen): string {
-  if (screen.layout === "cover" && screen.basicTheme && screen.basicTheme !== "image") {
+  if (["cover", "basic1", "quote"].includes(screen.layout) && screen.basicTheme && screen.basicTheme !== "image") {
     return basicColors(screen.basicTheme).bg;
   }
   // The half without the text is always white; the theme's is drawn over it.
-  if (screen.layout === "overview") return "#ffffff";
+  // Under an image that covers that half it is the theme's too, or a hairline
+  // of white can show where the two meet.
+  if (screen.layout === "overview" || screen.layout === "basic2") {
+    const { textSide, imageSide } = introSides(screen);
+    const covered = screen.layout === "overview" ? !!imageSide && imageSide !== textSide : screen.basicImage === "bleed" && !!screen.imageUrl;
+    return covered ? introColors(screen).bg : "#ffffff";
+  }
   return themeColors(screen).bg;
 }
 
@@ -186,12 +192,18 @@ export function BleedBackdrop({ url, overlay, mono, half }: { url: string; overl
 
 /** Which background image (if any) escapes the 16:9 stage to bleed the whole
  * container: the Basic 2-column "bleed" image (its half) and every Image-theme
- * background. An Intro's halves bleed too: the theme's color behind its text,
- * and its image, when it has one, over whichever half it is on. */
+ * background. The halves of a Basic 2-column and an Intro bleed too: the
+ * theme's color behind the text, and an Intro's image, when it has one, over
+ * whichever half it is on. */
 export function backdropFor(screen: Screen): React.ReactNode {
-  if (screen.layout === "basic2" && screen.basicImage === "bleed" && screen.imageUrl) {
+  if (screen.layout === "basic2") {
     const textLeft = (screen.basicTextSide ?? "left") === "left";
-    return <BleedBackdrop url={screen.imageUrl} overlay={screen.overlay === true} mono={screen.mono === true} half={textLeft ? "right" : "left"} />;
+    return (
+      <>
+        <div style={{ position: "absolute", top: 0, bottom: 0, width: "50%", left: textLeft ? 0 : "50%", background: introColors(screen).bg }} />
+        {screen.basicImage === "bleed" && screen.imageUrl && <BleedBackdrop url={screen.imageUrl} overlay={screen.overlay === true} mono={screen.mono === true} half={textLeft ? "right" : "left"} />}
+      </>
+    );
   }
   if (screen.layout === "overview") {
     const { textSide, imageSide } = introSides(screen);
@@ -434,7 +446,6 @@ export function ShowcaseDots({ notes, accent, onMove }: {
 // exact. The Stage then scales the whole thing to any viewport.
 export const B_M = 120;        // margin / gutter (150 × 0.8)
 export const B_COL = 460;      // column width (575 × 0.8)
-export const B_HALF = STAGE_W / 2; // 640 — a column half (out to the gutter midpoint)
 export const B_GAP = 32;       // gap between eyebrow/title/body (40 × 0.8)
 export const B_RADIUS = 13;    // image corner radius (16 × 0.8)
 export const B_IMG_H = 480;    // Fit/Fill image box height (600 × 0.8)
@@ -933,9 +944,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
     const imgMode = screen.basicImage ?? "off";
     const textX = textLeft ? B_M : STAGE_W - B_M - B_COL;
     const imgColX = textLeft ? STAGE_W - B_M - B_COL : B_M; // opposite column
-    // "bleed" renders as a Stage backdrop (fills the viewport past the 16:9 safe
-    // area — see backdropFor), so its half of the content stays transparent.
-    const bleed = imgMode === "bleed" && !!screen.imageUrl;
+    // "bleed" renders as a Stage backdrop too (see backdropFor).
     // Fit / Fill / Desktop / Mobile images open the full image in a lightbox on click.
     const openLightbox = () => screen.imageUrl && setLightbox({ src: screen.imageUrl });
     const imageEl = imgMode === "off" || !screen.imageUrl || imgMode === "bleed" ? null
@@ -954,15 +963,8 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
         </LightboxTrigger>
       );
     inner = (
-      <div style={{ position: "absolute", inset: 0, background: bleed ? "transparent" : "#ffffff", overflow: "hidden" }}>
-        {/* When bleeding, the image half is transparent (backdrop shows through);
-            keep the text half white so it — and the letterbox — read as the frame. */}
-        {bleed && (
-          <div style={{ position: "absolute", top: 0, bottom: 0, width: B_HALF, left: textLeft ? 0 : undefined, right: textLeft ? undefined : 0, background: "#ffffff" }} />
-        )}
-        {theme !== "light" && (
-          <div style={{ position: "absolute", top: 0, bottom: 0, width: B_HALF, left: textLeft ? 0 : undefined, right: textLeft ? undefined : 0, background: c.bg }} />
-        )}
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        {/* The two halves behind these are the Stage's backdrop, so that they bleed (see backdropFor) */}
         {imageEl}
         <div style={{ position: "absolute", left: textX, top: textLeft ? B_M + logoClear : B_M, bottom: B_M + noteClear, width: B_COL, zIndex: 2 }}>
           <BasicText screen={screen} colors={c} item={item} onNext={onNext} onImage={(src) => setLightbox({ src })} theme={theme} />
