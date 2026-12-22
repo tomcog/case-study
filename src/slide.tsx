@@ -109,6 +109,10 @@ export function SlideFields({ screen, update, logoSrc }: {
           </div>
         </Field>
 
+        <Field label="Notes">
+          <textarea aria-label="Notes" value={screen.notes ?? ""} onChange={(e) => update({ notes: e.target.value || undefined })} placeholder="Only shown here, never on the slide" rows={5} style={{ ...inputStyle, resize: "vertical" }} />
+        </Field>
+
         <Field label="Eyebrow">
           <CopyInput value={screen.eyebrow ?? ""} onChange={(e) => update({ eyebrow: e.target.value })} placeholder="(none)" rows={1} style={{ ...inputStyle, resize: "vertical" }} />
         </Field>
@@ -303,10 +307,6 @@ export function SlideFields({ screen, update, logoSrc }: {
             </Field>
           </>
         )}
-
-        <Field label="Notes">
-          <textarea aria-label="Notes" value={screen.notes ?? ""} onChange={(e) => update({ notes: e.target.value || undefined })} placeholder="Only shown here, never on the slide" rows={5} style={{ ...inputStyle, resize: "vertical" }} />
-        </Field>
     </>
   );
 }
