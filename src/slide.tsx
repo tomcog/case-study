@@ -121,7 +121,7 @@ export function SlideFields({ screen, update, logoSrc }: {
           <CopyInput value={screen.title ?? ""} onChange={(e) => update({ title: e.target.value })} placeholder="(none)" rows={2} style={{ ...inputStyle, resize: "vertical" }} />
         </Field>
 
-        {!["metrics", "gallery", "showcase"].includes(screen.layout) && (
+        {!["metrics", "showcase"].includes(screen.layout) && (
           <Field label={screen.layout === "bento" ? "Body (text cell)" : "Body"}>
             <CopyInput value={screen.body ?? ""} onChange={(e) => update({ body: e.target.value })} placeholder="(none)" rows={4} style={{ ...inputStyle, resize: "vertical" }} />
           </Field>

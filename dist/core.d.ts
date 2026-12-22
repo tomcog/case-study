@@ -206,7 +206,9 @@ export declare function slideButton(screen: Screen, onNext?: () => void): {
     next: boolean;
     onClick: (e: React.MouseEvent) => void;
 } | null;
-export declare function BasicCtaButton({ href, label, theme, onClick, ghost }: {
+/** `next` marks a button that moves on to the next step with a right arrow. */
+export declare function BasicCtaButton({ href, label, theme, onClick, ghost, next }: {
+    next?: boolean;
     href?: string;
     label?: string;
     theme: "light" | "dark" | "red" | "image";

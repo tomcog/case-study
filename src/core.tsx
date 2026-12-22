@@ -504,7 +504,8 @@ export function slideButton(screen: Screen, onNext?: () => void): { href?: strin
   return { href: screen.linkUrl, label: screen.linkLabel || "View prototype", next: false, onClick: (e) => e.stopPropagation() };
 }
 
-export function BasicCtaButton({ href, label, theme, onClick, ghost = false }: { href?: string; label?: string; theme: "light" | "dark" | "red" | "image"; onClick?: (e: React.MouseEvent) => void; ghost?: boolean }) {
+/** `next` marks a button that moves on to the next step with a right arrow. */
+export function BasicCtaButton({ href, label, theme, onClick, ghost = false, next = false }: { next?: boolean; href?: string; label?: string; theme: "light" | "dark" | "red" | "image"; onClick?: (e: React.MouseEvent) => void; ghost?: boolean }) {
   const [hover, setHover] = useState(false);
   const onRed = theme === "red";
   // Ghost is the same pill as a white 1px outline with no fill; the border
@@ -518,17 +519,27 @@ export function BasicCtaButton({ href, label, theme, onClick, ghost = false }: {
   };
   const hoverProps = { onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) };
   const external = href ? /^https?:\/\//i.test(href) : false;
-  const text = label || "View prototype";
+  const text = <>{label || "View prototype"}{next && <ArrowRight size={17} />}</>;
   return href
     ? <a href={href} style={style} onClick={onClick} {...hoverProps} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{text}</a>
     : <button type="button" style={style} onClick={onClick} {...hoverProps}>{text}</button>;
+}
+
+/** The slide's button, if it has one, at the foot of the flex column it's in,
+ * however much copy is above it. */
+function BasicFootButton({ screen, item, theme, onNext, gap = 8 }: { screen: Screen; item: Variants; theme: "light" | "dark" | "red" | "image"; onNext?: () => void; gap?: number }) {
+  const button = slideButton(screen, onNext);
+  return button && (
+    <motion.div variants={item} {...built()} style={{ width: "fit-content", marginTop: "auto", paddingTop: gap }}>
+      <BasicCtaButton href={button.href} label={button.label} theme={theme} onClick={button.onClick} ghost={screen.linkStyle === "ghost"} next={button.next} />
+    </motion.div>
+  );
 }
 
 /** Eyebrow / Title / Body (+ optional CTA) for the Basic templates, per the
  * iconAtomic type ramp. Title/body sizes are overridable (Title Card runs
  * larger); the eyebrow is always the same size across all layouts. */
 export function BasicText({ screen, colors, item, theme, titleSize = 51, bodySize = 19, gap = B_GAP, bodyColor, bodyLetterSpacing = "-0.01em", titleLetterSpacing = "0", onNext, onImage }: { screen: Screen; colors: { eyebrow: string; title: string; body: string }; item: Variants; theme: "light" | "dark" | "red" | "image"; titleSize?: number; bodySize?: number; gap?: number; bodyColor?: string; bodyLetterSpacing?: string; titleLetterSpacing?: string; onNext?: () => void; onImage?: (src: string) => void }) {
-  const button = slideButton(screen, onNext);
   // The block fills its column's height, so an image under the body takes
   // what's left of it and shrinks rather than running off the slide.
   return (
@@ -571,11 +582,7 @@ export function BasicText({ screen, colors, item, theme, titleSize = 51, bodySiz
           </LightboxTrigger>
         </motion.div>
       )}
-      {button && (
-        <motion.div variants={item} {...built()} style={{ width: "fit-content", marginTop: 8 }}>
-          <BasicCtaButton href={button.href} label={button.label} theme={theme} onClick={button.onClick} ghost={screen.linkStyle === "ghost"} />
-        </motion.div>
-      )}
+      <BasicFootButton screen={screen} item={item} theme={theme} onNext={onNext} />
     </div>
   );
 }
@@ -615,7 +622,18 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
   // The centered layouts share the Basic templates' margin, so their eyebrow
   // lands exactly where an Intro's does.
   const pad = card ? 100 : B_M;
-  const availH = STAGE_H - (screen.layout === "overview" ? 0 : pad) * 2;
+  // Top space the corner logo reserves (its box height + a gap), so a slide's
+  // top-left content clears the logo the Stage pins to the viewport corner.
+  const logoClear = screen.showLogo && logoSrc ? 104 : 0;
+  // Bottom space the first slide's hint reserves (13px type + a gap), so what
+  // runs to the column's foot (the button, an image under the body) stops above it.
+  const noteClear = footnote ? 37 : 0;
+
+  const button = slideButton(screen, onNext);
+  const hasCta = !!button && (button.next || !!button.href);
+  // A button sits at the foot of the slide, so it has to clear the logo and the
+  // hint exactly; without one, the content only has to fit between the margins.
+  const availH = STAGE_H - (screen.layout === "overview" ? 0 : pad) * 2 - (hasCta ? logoClear + noteClear : 0);
   useLayoutEffect(() => {
     // Full-bleed / split layouts manage their own margins and don't use the
     // uniform top-left fit-scale (it would drag text over an adjacent image half).
@@ -690,29 +708,25 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
   // Optional button: an outbound link (e.g. a Figma prototype) or a next
   // button (see slideButton). Uses the shared CaseStudyLink pill (red → black
   // on hover); wrapped in motion.div to keep the entrance stagger. A link
-  // with no URL has nowhere to go, so these layouts leave it out.
-  const button = slideButton(screen, onNext);
-  const ctaEl = button && (button.next || button.href) ? (
-    <motion.div variants={item} {...built()} style={{ marginTop: 32, width: "fit-content" }}>
+  // with no URL has nowhere to go, so these layouts leave it out. It goes to
+  // the foot of the slide: the layout spreads `footed` on its block, which then
+  // fills the height, and the button takes the slack above it.
+  const ctaEl = hasCta ? (
+    <motion.div variants={item} {...built()} style={{ marginTop: "auto", paddingTop: 32, width: "fit-content" }}>
       <CaseStudyLink href={button.href} onClick={button.onClick} ghost={screen.linkStyle === "ghost"} style={{ fontSize: 17 * textScale, padding: screen.linkStyle === "ghost" ? "13px 25px" : "14px 26px", gap: 8 }}>
         {button.label} {button.next ? <ArrowRight size={18 * textScale} /> : <ExternalLink size={18 * textScale} />}
       </CaseStudyLink>
     </motion.div>
   ) : null;
 
-  // Top space the corner logo reserves (its box height + a gap), so a slide's
-  // top-left content clears the logo the Stage pins to the viewport corner.
-  const logoClear = screen.showLogo && logoSrc ? 104 : 0;
-  // Bottom space the first slide's hint reserves (13px type + a gap), so an
-  // image under the body, which runs to the column's foot, stops above it.
-  const noteClear = footnote ? 37 : 0;
+  const footed: React.CSSProperties = hasCta ? { display: "flex", flexDirection: "column", minHeight: availH } : {};
 
   // ── Layout-specific composition ──
   let inner: React.ReactNode;
 
   if (screen.layout === "metrics") {
     inner = (
-      <div style={{ width: "100%", maxWidth: 1100 }}>
+      <div style={{ width: "100%", maxWidth: 1100, ...footed }}>
         {eyebrowEl}{titleEl}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 56, marginTop: 56 }}>
           {(screen.metrics ?? []).map((m) => (
@@ -724,17 +738,18 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
             </motion.div>
           ))}
         </div>
+        {ctaEl}
       </div>
     );
   } else if (screen.layout === "gallery") {
-    // Triptych: header + a row of captioned images, each with a red index number.
+    // Triptych: header (any body text sits under the title) + a row of captioned images, each with a red index number.
     // An entry with neither an image nor a caption has nothing to show.
     const imgs = (screen.images ?? []).filter((img) => img.url || img.caption?.trim());
     // One row for up to 5 images; wrap at 5 per row once there are 6+.
     const cols = imgs.length >= 6 ? 5 : Math.max(imgs.length, 1);
     inner = (
-      <div style={{ width: "100%", maxWidth: 1160 }}>
-        {eyebrowEl}{titleEl}
+      <div style={{ width: "100%", maxWidth: 1160, ...footed }}>
+        {eyebrowEl}{titleEl}{bodyEl}
         <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 32, marginTop: 48 }}>
           {imgs.map((img, i) => (
             <motion.div key={img.id} variants={item} {...built(img.caption)} style={{ minWidth: 0 }}>
@@ -758,42 +773,46 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
             </motion.div>
           ))}
         </div>
+        {ctaEl}
       </div>
     );
   } else if (screen.layout === "showcase") {
     // Annotated showcase: large hero image + numbered callouts down the side.
     const notes = screen.items ?? [];
     inner = (
-      <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr", gap: 64, alignItems: "start", width: "100%", maxWidth: 1200 }}>
-        {/* Left: eyebrow above the image */}
-        <div style={{ minWidth: 0 }}>
-          {eyebrowEl}
-          {screen.imageUrl && (
-            <motion.div variants={item} {...built()} style={{ position: "relative", aspectRatio: "4 / 3", borderRadius: 12, overflow: "hidden" }}>
-              <img src={screen.imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              <ShowcaseDots notes={notes} accent={screen.accent} onMove={onAnnotationMove} />
-            </motion.div>
-          )}
-        </div>
-        {/* Right: title + annotations */}
-        <div style={{ minWidth: 0 }}>
-          {screen.title && (
-            <motion.h2 variants={item} {...built(screen.title)} style={{ fontSize: 36, lineHeight: 1.1, fontWeight: 700, margin: "0 0 28px", whiteSpace: "pre-line" }}>
-              <Paragraphs text={screen.title} />
-            </motion.h2>
-          )}
-          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-            {notes.map((it, i) => (
-              <motion.div key={it.id} variants={item} {...built(it.label, it.body)} style={{ display: "grid", gridTemplateColumns: "32px 1fr", gap: 16, alignItems: "start" }}>
-                <span style={{ width: 30, height: 30, borderRadius: 999, background: screen.accent, color: "#fff", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", fontVariantNumeric: "tabular-nums" }}>{i + 1}</span>
-                <div>
-                  <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: "0.01em", whiteSpace: "pre-line" }}><Paragraphs text={it.label} /></div>
-                  <div style={{ fontSize: 14, opacity: 0.75, marginTop: 4, lineHeight: 1.5 }}><Paragraphs text={it.body} gap={BODY_PARA_GAP} /></div>
-                </div>
+      <div style={{ width: "100%", maxWidth: 1200, ...footed }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr", gap: 64, alignItems: "start", width: "100%" }}>
+          {/* Left: eyebrow above the image */}
+          <div style={{ minWidth: 0 }}>
+            {eyebrowEl}
+            {screen.imageUrl && (
+              <motion.div variants={item} {...built()} style={{ position: "relative", aspectRatio: "4 / 3", borderRadius: 12, overflow: "hidden" }}>
+                <img src={screen.imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <ShowcaseDots notes={notes} accent={screen.accent} onMove={onAnnotationMove} />
               </motion.div>
-            ))}
+            )}
+          </div>
+          {/* Right: title + annotations */}
+          <div style={{ minWidth: 0 }}>
+            {screen.title && (
+              <motion.h2 variants={item} {...built(screen.title)} style={{ fontSize: 36, lineHeight: 1.1, fontWeight: 700, margin: "0 0 28px", whiteSpace: "pre-line" }}>
+                <Paragraphs text={screen.title} />
+              </motion.h2>
+            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+              {notes.map((it, i) => (
+                <motion.div key={it.id} variants={item} {...built(it.label, it.body)} style={{ display: "grid", gridTemplateColumns: "32px 1fr", gap: 16, alignItems: "start" }}>
+                  <span style={{ width: 30, height: 30, borderRadius: 999, background: screen.accent, color: "#fff", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", fontVariantNumeric: "tabular-nums" }}>{i + 1}</span>
+                  <div>
+                    <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: "0.01em", whiteSpace: "pre-line" }}><Paragraphs text={it.label} /></div>
+                    <div style={{ fontSize: 14, opacity: 0.75, marginTop: 4, lineHeight: 1.5 }}><Paragraphs text={it.body} gap={BODY_PARA_GAP} /></div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </div>
+        {ctaEl}
       </div>
     );
   } else if (screen.layout === "bento") {
@@ -805,7 +824,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
     const cellRadius = 12;
     const imgStyle: React.CSSProperties = { width: "100%", height: "100%", objectFit: "cover" };
     inner = (
-      <div style={{ width: "100%", maxWidth: 1160 }}>
+      <div style={{ width: "100%", maxWidth: 1160, ...footed }}>
         {eyebrowEl}
         {screen.title && (
           <motion.h2 variants={item} {...built(screen.title)} style={{ fontSize: 36, lineHeight: 1.1, fontWeight: 700, margin: "0 0 28px", whiteSpace: "pre-line" }}>
@@ -835,6 +854,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
             </motion.div>
           )}
         </div>
+        {ctaEl}
       </div>
     );
   } else if (screen.layout === "cover") {
@@ -899,7 +919,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
     inner = (
       <div style={{ position: "absolute", inset: 0, background: c.bg, overflow: "hidden" }}>
         {/* Image-theme background bleeds the whole viewport via a Stage backdrop (see backdropFor). */}
-        <div style={{ position: "absolute", left: B_M, top: B_M + logoClear, right: B_M, bottom: B_M, zIndex: 1, textAlign: "left" }}>
+        <div style={{ position: "absolute", left: B_M, top: B_M + logoClear, right: B_M, bottom: B_M + noteClear, zIndex: 1, textAlign: "left", display: "flex", flexDirection: "column" }}>
           {/* No entrance: the eyebrow is anchored (see eyebrowEl). */}
           {screen.eyebrow && (
             <div style={{ fontSize: 20, lineHeight: 1, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 600, color: c.eyebrow, marginBottom: 30, whiteSpace: "pre-line" }}>
@@ -919,6 +939,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
               <Paragraphs text={screen.body} gap={BODY_PARA_GAP} lead={<span style={{ color: c.eyebrow }}>&mdash; </span>} />
             </motion.div>
           )}
+          <BasicFootButton screen={screen} item={item} theme={theme} onNext={onNext} gap={B_GAP} />
         </div>
       </div>
     );
@@ -976,7 +997,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
     const embedUrl = getVideoEmbedUrl(screen.videoUrl ?? "");
     const rawVideo = screen.videoUrl && isVideoSrc(screen.videoUrl) ? screen.videoUrl : "";
     inner = (
-      <div style={{ width: "100%", maxWidth: 1160 }}>
+      <div style={{ width: "100%", maxWidth: 1160, ...footed }}>
         {eyebrowEl}{titleEl}
         <motion.div variants={item} {...built()} style={{ marginTop: screen.eyebrow || screen.title ? 40 : 0, width: "100%", aspectRatio: "16 / 9", borderRadius: 12, overflow: "hidden", background: "#000" }}>
           {embedUrl ? (
@@ -993,7 +1014,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
   } else {
     // statement
     inner = (
-      <div style={{ maxWidth: 1100, textAlign: "left", margin: 0 }}>
+      <div style={{ maxWidth: 1100, textAlign: "left", margin: 0, ...footed }}>
         {eyebrowEl}{titleEl}{bodyEl}{ctaEl}
       </div>
     );
