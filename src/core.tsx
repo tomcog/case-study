@@ -7,7 +7,7 @@ import { CaseStudyLink } from "./ui/CaseStudyLink.js";
 import { LogoMark } from "./ui/LogoMark.js";
 import { getVideoEmbedUrl, isVideoSrc } from "./video.js";
 import { RED, INK, DEFAULT_ACCENT, OVERLAY_GRADIENT, MONO_FILTER } from "./theme.js";
-import { renderStyledText, splitPauses } from "./ui/renderStyledText.js";
+import { MARKS_ON_RED, renderStyledText, splitPauses } from "./ui/renderStyledText.js";
 
 // ─── Data model ────────────────────────────────────────────────────
 // A Screen is one composed slide: a layout and one flat bag of optional
@@ -64,7 +64,9 @@ export interface Screen {
   linkAction?: "next"; // the button moves on to the next step instead of opening linkUrl; absent is a link
   linkStyle?: "ghost"; // the button is a 1px white outline with no fill; absent is the filled default
   basicTheme?: "light" | "dark" | "red" | "image"; // Basic templates (image = basic1 only)
-  basicTextSide?: "left" | "right"; // Basic 2-column: which half the text sits in
+  basicTextSide?: "left" | "right"; // Basic 2-column and Intro: which half the text sits in (Intro's data points take the other)
+  introImage?: boolean; // Intro: fill one half with `imageUrl`, whatever the theme; absent is off
+  introImageSide?: "left" | "right"; // Intro: which half that image fills, wherever the text is (default left)
   basicImage?: "off" | "fit" | "fill" | "bleed" | "desktop" | "mobile"; // Basic 2-column image on the opposite half
   imageTextDark?: boolean; // Image theme: black text instead of the default white
   showLogo?: boolean;   // display the slide logo on this screen
@@ -122,6 +124,8 @@ export function bleedBg(screen: Screen): string {
   if (screen.layout === "cover" && screen.basicTheme && screen.basicTheme !== "image") {
     return basicColors(screen.basicTheme).bg;
   }
+  // The half without the text is always white; the theme's is drawn over it.
+  if (screen.layout === "overview") return "#ffffff";
   return themeColors(screen).bg;
 }
 
@@ -181,15 +185,25 @@ export function BleedBackdrop({ url, overlay, mono, half }: { url: string; overl
 
 /** Which background image (if any) escapes the 16:9 stage to bleed the whole
  * container: the Basic 2-column "bleed" image (its half) and every Image-theme
- * background (full, or the left half for Intro). */
+ * background. An Intro's halves bleed too: the theme's color behind its text,
+ * and its image, when it has one, over whichever half it is on. */
 export function backdropFor(screen: Screen): React.ReactNode {
   if (screen.layout === "basic2" && screen.basicImage === "bleed" && screen.imageUrl) {
     const textLeft = (screen.basicTextSide ?? "left") === "left";
     return <BleedBackdrop url={screen.imageUrl} overlay={screen.overlay === true} mono={screen.mono === true} half={textLeft ? "right" : "left"} />;
   }
+  if (screen.layout === "overview") {
+    const { textSide, imageSide } = introSides(screen);
+    return (
+      <>
+        <div style={{ position: "absolute", top: 0, bottom: 0, width: "50%", left: textSide === "left" ? 0 : "50%", background: introColors(screen).bg }} />
+        {imageSide && <BleedBackdrop url={screen.imageUrl!} overlay={screen.overlay !== false} mono={screen.mono === true} half={imageSide} />}
+      </>
+    );
+  }
   if (screen.basicTheme === "image" && screen.imageUrl &&
-      (screen.layout === "basic1" || screen.layout === "cover" || screen.layout === "quote" || screen.layout === "overview")) {
-    return <BleedBackdrop url={screen.imageUrl} overlay={screen.overlay !== false} mono={screen.mono === true} half={screen.layout === "overview" ? "left" : undefined} />;
+      (screen.layout === "basic1" || screen.layout === "cover" || screen.layout === "quote")) {
+    return <BleedBackdrop url={screen.imageUrl} overlay={screen.overlay !== false} mono={screen.mono === true} />;
   }
   return undefined;
 }
@@ -273,6 +287,9 @@ const BuildContext = createContext(false);
 
 /** Space between paragraphs: 75% of the font size. */
 export const PARA_GAP = "0.75em";
+/** Between paragraphs of body text: this much more than a line break, at any
+ * size. Every `body` field is drawn with it. */
+export const BODY_PARA_GAP = 8;
 
 /** A copy field's paragraphs, in order, each still holding its line breaks.
  * Runs of blank lines count as one break, and empty paragraphs are dropped. */
@@ -316,27 +333,26 @@ export function built(...texts: (string | undefined)[]): { custom: number[]; "da
   return { custom: ats, "data-build": t };
 }
 
-/** Copy as it was typed: a block per paragraph, PARA_GAP apart, and its line
+/** Copy as it was typed: a block per paragraph, `gap` apart, and its line
  * breaks kept. Spans rather than <p>, so it can sit inside a heading or a
- * blockquote. `styled` runs the inline markup (renderStyledText); `nowrap`
+ * blockquote. The inline markup is drawn everywhere (renderStyledText); `nowrap`
  * breaks only where the author did; `lead` goes in front of the first
  * paragraph, inline with it. Inside a slide's build, a run after a pause is
  * a variant child of its item, which times it (built); elsewhere the pause is
  * just dropped. Every place copy is drawn goes through here. */
-export function Paragraphs({ text, styled = false, nowrap = false, lead }: { text?: string; styled?: boolean; nowrap?: boolean; lead?: React.ReactNode }) {
+export function Paragraphs({ text, nowrap = false, lead, gap = PARA_GAP }: { text?: string; nowrap?: boolean; lead?: React.ReactNode; gap?: number | string }) {
   const building = useContext(BuildContext);
   const reduced = useReducedMotion();
-  const draw = (s: string) => (styled ? renderStyledText(s) : s);
   return (
     <>
       {pausedParagraphs(text).paras.map((runs, i) => {
-        const style: React.CSSProperties = { display: "block", marginTop: i ? PARA_GAP : 0, whiteSpace: nowrap ? "pre" : "pre-line" };
+        const style: React.CSSProperties = { display: "block", marginTop: i ? gap : 0, whiteSpace: nowrap ? "pre" : "pre-line" };
         // A paragraph that is one paused run arrives whole.
         if (building && runs.length === 1 && runs[0].wait > 0) {
           return (
             <motion.span key={i} variants={reduced ? reducedItem : revealBlock} style={style}>
               {i === 0 && lead}
-              {draw(runs[0].text)}
+              {renderStyledText(runs[0].text)}
             </motion.span>
           );
         }
@@ -344,8 +360,8 @@ export function Paragraphs({ text, styled = false, nowrap = false, lead }: { tex
           <span key={i} style={style}>
             {i === 0 && lead}
             {runs.map((run, j) => building && run.wait > 0
-              ? <motion.span key={j} variants={reduced ? reducedItem : revealInline}>{draw(run.text)}</motion.span>
-              : <Fragment key={j}>{draw(run.text)}</Fragment>)}
+              ? <motion.span key={j} variants={reduced ? reducedItem : revealInline}>{renderStyledText(run.text)}</motion.span>
+              : <Fragment key={j}>{renderStyledText(run.text)}</Fragment>)}
           </span>
         );
       })}
@@ -437,6 +453,30 @@ export function basicColors(theme: "light" | "dark" | "red" | "image", imageText
   }
 }
 
+/** Where an Intro's parts sit: the text's half, and the image's, if it has one.
+ * The two are independent, so the image can be behind the text, where it
+ * covers the theme's color, or behind the data points. */
+export function introSides(screen: Screen): { textSide: "left" | "right"; imageSide?: "left" | "right" } {
+  return {
+    textSide: screen.basicTextSide ?? "left",
+    imageSide: screen.introImage && screen.imageUrl ? screen.introImageSide ?? "left" : undefined,
+  };
+}
+
+/** An Intro has the solid themes only: the color behind its text, and the
+ * text's own. Its image is a separate element (`introImage`). */
+export const introTheme = (screen: Screen) => (!screen.basicTheme || screen.basicTheme === "image" ? "light" : screen.basicTheme);
+const introColors = (screen: Screen) => basicColors(introTheme(screen));
+
+/** An Intro whose image was still a theme, as the image it has now beside the
+ * solid theme its text was drawn in. Anything else is returned as it is. Used
+ * on load, and when a slide with the Image theme is switched to an Intro. */
+export function foldIntroImage(screen: Screen): Screen {
+  if (screen.layout !== "overview" || screen.basicTheme !== "image") return screen;
+  const behindText = (screen.introImageSide ?? "left") === (screen.basicTextSide ?? "left");
+  return { ...screen, introImage: true, basicTheme: behindText && !screen.imageTextDark ? "dark" : "light" };
+}
+
 /** CTA pill for the Basic templates. Red/white by default (black on hover);
  * inverts to white/red on the Red theme where a red pill would vanish. */
 /** The slide's button, or null for none. A link opens its URL in a new tab; a
@@ -494,7 +534,7 @@ export function BasicText({ screen, colors, item, theme, titleSize = 51, bodySiz
       )}
       {screen.body && (
         <motion.div variants={item} {...built(screen.body)} style={{ fontSize: bodySize, fontWeight: 400, letterSpacing: bodyLetterSpacing, lineHeight: 1.6, color: bodyColor ?? colors.body }}>
-          <Paragraphs text={screen.body} />
+          <Paragraphs text={screen.body} gap={BODY_PARA_GAP} />
         </motion.div>
       )}
       {/* Each item builds on its own, like the copy above it. The numbers
@@ -631,7 +671,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
         maxWidth: 640, opacity: 0.82, fontWeight: 400,
       }}
     >
-      <Paragraphs text={screen.body} />
+      <Paragraphs text={screen.body} gap={BODY_PARA_GAP} />
     </motion.div>
   ) : null;
 
@@ -736,7 +776,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
                 <span style={{ width: 30, height: 30, borderRadius: 999, background: screen.accent, color: "#fff", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", fontVariantNumeric: "tabular-nums" }}>{i + 1}</span>
                 <div>
                   <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: "0.01em", whiteSpace: "pre-line" }}><Paragraphs text={it.label} /></div>
-                  <div style={{ fontSize: 14, opacity: 0.75, marginTop: 4, lineHeight: 1.5 }}><Paragraphs text={it.body} /></div>
+                  <div style={{ fontSize: 14, opacity: 0.75, marginTop: 4, lineHeight: 1.5 }}><Paragraphs text={it.body} gap={BODY_PARA_GAP} /></div>
                 </div>
               </motion.div>
             ))}
@@ -779,7 +819,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
           )}
           {screen.body?.trim() && (
             <motion.div variants={item} {...built(screen.body)} style={{ gridColumn: "3", gridRow: "2", borderRadius: cellRadius, background: bg, padding: 22, display: "flex", alignItems: "center" }}>
-              <div style={{ fontSize: 15, lineHeight: 1.5, opacity: 0.85 }}><Paragraphs text={screen.body} /></div>
+              <div style={{ fontSize: 15, lineHeight: 1.5, opacity: 0.85 }}><Paragraphs text={screen.body} gap={BODY_PARA_GAP} /></div>
             </motion.div>
           )}
         </div>
@@ -803,31 +843,35 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
       </div>
     );
   } else if (screen.layout === "overview") {
-    // Intro: left half = Basic 1-column (themed); right half (always white) = a
-    // list of project data points (label + value), count set by the user.
-    const theme = screen.basicTheme ?? "light";
-    const c = basicColors(theme, screen.imageTextDark);
+    // Intro: one half = Basic 1-column text on the theme's color; the other = a
+    // list of project data points (label + value) on white, count set by the
+    // user. An image can fill either half, over whatever is behind it there.
+    const theme = introTheme(screen);
+    const { textSide, imageSide } = introSides(screen);
+    const c = basicColors(theme);
     const points = screen.items ?? [];
+    // Over the image, the data points turn white; the theme's text is the
+    // text's, and says nothing about them.
+    const pointsOnImage = !!imageSide && imageSide !== textSide;
+    const p = pointsOnImage ? basicColors("image") : basicColors("light");
+    const columnLeft = (side: "left" | "right") => (side === "left" ? B_M : STAGE_W - B_M - B_COL);
     inner = (
       <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-        {/* Right half — always white (holds the data points) */}
-        <div style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: B_HALF, background: "#ffffff" }} />
-        {/* Left half — themed; the Image theme bleeds the viewport via a Stage backdrop (see backdropFor) */}
-        <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: B_HALF, background: c.bg }} />
-        {/* Left text — the Basic 1-column content block */}
-        <div style={{ position: "absolute", left: B_M, top: B_M + logoClear, bottom: B_M + noteClear, width: B_COL, zIndex: 1, display: "flex", flexDirection: "column" }}>
+        {/* The two halves behind these are the Stage's backdrop, so that they bleed (see backdropFor) */}
+        {/* Text — the Basic 1-column content block */}
+        <div style={{ ...(theme === "red" && imageSide !== textSide ? MARKS_ON_RED : {}), position: "absolute", left: columnLeft(textSide), top: B_M + logoClear, bottom: B_M + noteClear, width: B_COL, zIndex: 1, display: "flex", flexDirection: "column" }}>
           <BasicText screen={screen} colors={c} item={item} onNext={onNext} onImage={(src) => setLightbox({ src })} theme={theme} titleLetterSpacing="1px" />
           {cta && <motion.div variants={item} {...built()} style={{ marginTop: 32, width: "fit-content" }}>{cta}</motion.div>}
         </div>
-        {/* Right data points */}
-        <div style={{ position: "absolute", left: STAGE_W - B_M - B_COL, top: B_M, width: B_COL, zIndex: 1, display: "flex", flexDirection: "column" }}>
+        {/* Data points — the half the text isn't in */}
+        <div style={{ position: "absolute", left: columnLeft(textSide === "left" ? "right" : "left"), top: B_M, width: B_COL, zIndex: 1, display: "flex", flexDirection: "column" }}>
           {points.map((it, i) => (
             <div key={it.id}>
-              {i > 0 && <div style={{ height: 1, background: "#e5e3df", margin: "18px 0" }} />}
+              {i > 0 && <div style={{ height: 1, background: pointsOnImage ? p.body : "#e5e3df", opacity: pointsOnImage ? 0.35 : undefined, margin: "18px 0" }} />}
               <motion.div variants={item} {...built(it.label, it.body)} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "0.03em", textTransform: "uppercase", lineHeight: 1.6, color: B_RED, whiteSpace: "nowrap", flexShrink: 0 }}><Paragraphs text={it.label} nowrap /></div>
-                <div style={{ width: "68%", flexShrink: 0, fontSize: 16, fontWeight: 400, letterSpacing: "0", lineHeight: 1.6, color: B_BLACK }}>
-                  <Paragraphs text={it.body} />
+                <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "0.03em", textTransform: "uppercase", lineHeight: 1.6, color: p.eyebrow, whiteSpace: "nowrap", flexShrink: 0 }}><Paragraphs text={it.label} nowrap /></div>
+                <div style={{ width: "68%", flexShrink: 0, fontSize: 16, fontWeight: 400, letterSpacing: "0", lineHeight: 1.6, color: p.body }}>
+                  <Paragraphs text={it.body} gap={BODY_PARA_GAP} />
                 </div>
               </motion.div>
             </div>
@@ -860,7 +904,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
           )}
           {screen.body && (
             <motion.div variants={item} {...built(screen.body)} style={{ fontSize: 19, marginTop: 32, fontWeight: 500, fontStyle: "italic", color: c.body, whiteSpace: "pre-line" }}>
-              <Paragraphs text={screen.body} lead={<span style={{ color: c.eyebrow }}>&mdash; </span>} />
+              <Paragraphs text={screen.body} gap={BODY_PARA_GAP} lead={<span style={{ color: c.eyebrow }}>&mdash; </span>} />
             </motion.div>
           )}
         </div>
@@ -966,9 +1010,9 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
     const run = animateNote(noteRef.current, { opacity: 1 }, { delay: buildLength(fitRef.current) + 0.5, duration: reduced ? 0.3 : 0.65 });
     return () => run.stop();
   }, [footnote, play, reduced, screen]);
-  const noteLeft = screen.layout === "basic2" && screen.basicTextSide === "right" ? STAGE_W - B_M - B_COL : fullBleed ? B_M : pad;
+  const noteLeft = (screen.layout === "basic2" || screen.layout === "overview") && screen.basicTextSide === "right" ? STAGE_W - B_M - B_COL : fullBleed ? B_M : pad;
   const noteColor = fullBleed
-    ? basicColors(screen.layout === "basic2" && screen.basicTheme === "image" ? "light" : (screen.basicTheme ?? "light"), screen.imageTextDark).body
+    ? basicColors(screen.layout === "overview" ? introTheme(screen) : screen.layout === "basic2" && screen.basicTheme === "image" ? "light" : (screen.basicTheme ?? "light"), screen.imageTextDark).body
     : fg;
   const noteEl = footnote ? (
     <div ref={noteRef} style={{ position: "absolute", left: noteLeft, bottom: fullBleed ? B_M : pad, zIndex: 3, fontSize: 13, lineHeight: 1, color: noteColor, opacity: play ? 0 : 1, pointerEvents: "none" }}>
@@ -985,8 +1029,9 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
   return (
     <div
       style={{
+        ...(isBasic && screen.basicTheme === "red" ? MARKS_ON_RED : {}),
         position: "relative",
-        width: STAGE_W, height: STAGE_H, background: isBasic || (screen.layout === "overview" && screen.imageUrl) ? "transparent" : bg, color: fg,
+        width: STAGE_W, height: STAGE_H, background: isBasic || screen.layout === "overview" ? "transparent" : bg, color: fg,
         display: "flex",
         // Full-bleed layouts (Basic / Title Card / Intro) stretch to fill the stage
         // and manage their own margins; everything else is a centered content block.

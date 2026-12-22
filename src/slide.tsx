@@ -7,7 +7,7 @@
 import { RED, DEFAULT_ACCENT } from "./theme.js";
 import {
   ACCENT, THEMES,
-  screenTheme, bleedBg, backdropFor, Stage, ScreenView,
+  screenTheme, bleedBg, backdropFor, foldIntroImage, Stage, ScreenView,
 } from "./core.js";
 import type { ScreenLayout, Theme, Screen } from "./core.js";
 import { Checkbox, Segment, SegmentedControl } from "@tomcoggia/ui";
@@ -72,6 +72,20 @@ export function SlideView({ screen, play = false, reduced = false, logoSrc, onAn
   );
 }
 
+/** Which half of the slide something sits in. Absent is the left. */
+function SideField({ label, value = "left", onChange }: { label: string; value?: "left" | "right"; onChange: (side: "left" | "right") => void }) {
+  return (
+    <Field label={label}>
+      <div style={{ display: "flex", gap: 6 }}>
+        {([["left", "Left"], ["right", "Right"]] as const).map(([val, text]) => {
+          const active = value === val;
+          return <button key={val} onClick={() => onChange(val)} style={{ flex: 1, padding: "8px 0", fontSize: 12, fontWeight: 600, cursor: "pointer", borderRadius: 6, border: `1px solid ${active ? ACCENT : "#dcd8d2"}`, background: active ? ACCENT : "#fff", color: active ? "#fff" : "#5a554e" }}>{text}</button>;
+        })}
+      </div>
+    </Field>
+  );
+}
+
 /** Everything about one slide: its layout and the fields that layout uses.
  * Lifted out of the builder so a step displaying a slide edits it with exactly
  * the same controls, rather than a second set that drifts. */
@@ -85,7 +99,7 @@ export function SlideFields({ screen, update, logoSrc }: {
         <Field label="Layout" collapsible>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
             {LAYOUTS.map((l) => (
-              <button key={l.value} onClick={() => update({ layout: l.value })}
+              <button key={l.value} onClick={() => update(foldIntroImage({ ...screen, layout: l.value }))}
                 style={{
                   fontSize: 12, padding: "8px 6px", borderRadius: 6, cursor: "pointer",
                   border: screen.layout === l.value ? `1.5px solid ${ACCENT}` : "1px solid #dcd8d2",
@@ -159,7 +173,7 @@ export function SlideFields({ screen, update, logoSrc }: {
           <>
             <Field label="Theme">
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                {(screen.layout === "basic2"
+                {(screen.layout === "basic2" || screen.layout === "overview"
                   ? ([["light", "Light", "#ffffff"], ["dark", "Dark", "#000000"], ["red", "Red", RED]] as const)
                   : ([["light", "Light", "#ffffff"], ["dark", "Dark", "#000000"], ["red", "Red", RED], ["image", "Image", "linear-gradient(135deg,#9a9a9a,#d8d8d8)"]] as const)
                 ).map(([val, label, swatch]) => {
@@ -176,7 +190,7 @@ export function SlideFields({ screen, update, logoSrc }: {
               </div>
             </Field>
 
-            {(screen.layout === "basic1" || screen.layout === "cover" || screen.layout === "overview" || screen.layout === "quote") && (screen.basicTheme ?? "light") === "image" && (
+            {(screen.layout === "basic1" || screen.layout === "cover" || screen.layout === "quote") && (screen.basicTheme ?? "light") === "image" && (
               <>
                 <ImageField label="Left image" value={screen.imageUrl ?? ""} onChange={(v) => update({ imageUrl: v })}
                   overlay={screen.overlay !== false} onOverlayChange={(v) => update({ overlay: v })}
@@ -192,16 +206,26 @@ export function SlideFields({ screen, update, logoSrc }: {
               </>
             )}
 
+            {screen.layout === "overview" && (
+              <>
+                <SideField label="Text side" value={screen.basicTextSide} onChange={(basicTextSide) => update({ basicTextSide })} />
+                <Field label="">
+                  <Checkbox size="md" label="Half-slide image" checked={screen.introImage === true} onChange={(e) => update({ introImage: e.target.checked || undefined })} />
+                </Field>
+                {screen.introImage && (
+                  <>
+                    <ImageField label="" value={screen.imageUrl ?? ""} onChange={(v) => update({ imageUrl: v })}
+                      overlay={screen.overlay !== false} onOverlayChange={(v) => update({ overlay: v })}
+                      mono={screen.mono === true} onMonoChange={(v) => update({ mono: v || undefined })} />
+                    <SideField label="Image side" value={screen.introImageSide} onChange={(introImageSide) => update({ introImageSide })} />
+                  </>
+                )}
+              </>
+            )}
+
             {screen.layout === "basic2" && (
               <>
-                <Field label="Text side">
-                  <div style={{ display: "flex", gap: 6 }}>
-                    {([["left", "Left"], ["right", "Right"]] as const).map(([val, label]) => {
-                      const active = (screen.basicTextSide ?? "left") === val;
-                      return <button key={val} onClick={() => update({ basicTextSide: val })} style={{ flex: 1, padding: "8px 0", fontSize: 12, fontWeight: 600, cursor: "pointer", borderRadius: 6, border: `1px solid ${active ? ACCENT : "#dcd8d2"}`, background: active ? ACCENT : "#fff", color: active ? "#fff" : "#5a554e" }}>{label}</button>;
-                    })}
-                  </div>
-                </Field>
+                <SideField label="Text side" value={screen.basicTextSide} onChange={(basicTextSide) => update({ basicTextSide })} />
                 <Field label="Image">
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
                     {([["off", "Off"], ["fit", "Fit"], ["fill", "Fill"], ["bleed", "Bleed"], ["desktop", "Desktop"], ["mobile", "Mobile"]] as const).map(([val, label]) => {

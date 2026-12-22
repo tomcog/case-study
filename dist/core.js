@@ -8,7 +8,7 @@ import { CaseStudyLink } from "./ui/CaseStudyLink.js";
 import { LogoMark } from "./ui/LogoMark.js";
 import { getVideoEmbedUrl, isVideoSrc } from "./video.js";
 import { RED, INK, OVERLAY_GRADIENT, MONO_FILTER } from "./theme.js";
-import { renderStyledText, splitPauses } from "./ui/renderStyledText.js";
+import { MARKS_ON_RED, renderStyledText, splitPauses } from "./ui/renderStyledText.js";
 export const ACCENT = RED;
 // Theme is the single source of truth for background + text color. Light is the
 // default for every template; the builder toggles between the two.
@@ -42,6 +42,9 @@ export function bleedBg(screen) {
     if (screen.layout === "cover" && screen.basicTheme && screen.basicTheme !== "image") {
         return basicColors(screen.basicTheme).bg;
     }
+    // The half without the text is always white; the theme's is drawn over it.
+    if (screen.layout === "overview")
+        return "#ffffff";
     return themeColors(screen).bg;
 }
 // ─── Animation variants ────────────────────────────────────────────
@@ -82,15 +85,20 @@ export function BleedBackdrop({ url, overlay, mono, half }) {
 }
 /** Which background image (if any) escapes the 16:9 stage to bleed the whole
  * container: the Basic 2-column "bleed" image (its half) and every Image-theme
- * background (full, or the left half for Intro). */
+ * background. An Intro's halves bleed too: the theme's color behind its text,
+ * and its image, when it has one, over whichever half it is on. */
 export function backdropFor(screen) {
     if (screen.layout === "basic2" && screen.basicImage === "bleed" && screen.imageUrl) {
         const textLeft = (screen.basicTextSide ?? "left") === "left";
         return _jsx(BleedBackdrop, { url: screen.imageUrl, overlay: screen.overlay === true, mono: screen.mono === true, half: textLeft ? "right" : "left" });
     }
+    if (screen.layout === "overview") {
+        const { textSide, imageSide } = introSides(screen);
+        return (_jsxs(_Fragment, { children: [_jsx("div", { style: { position: "absolute", top: 0, bottom: 0, width: "50%", left: textSide === "left" ? 0 : "50%", background: introColors(screen).bg } }), imageSide && _jsx(BleedBackdrop, { url: screen.imageUrl, overlay: screen.overlay !== false, mono: screen.mono === true, half: imageSide })] }));
+    }
     if (screen.basicTheme === "image" && screen.imageUrl &&
-        (screen.layout === "basic1" || screen.layout === "cover" || screen.layout === "quote" || screen.layout === "overview")) {
-        return _jsx(BleedBackdrop, { url: screen.imageUrl, overlay: screen.overlay !== false, mono: screen.mono === true, half: screen.layout === "overview" ? "left" : undefined });
+        (screen.layout === "basic1" || screen.layout === "cover" || screen.layout === "quote")) {
+        return _jsx(BleedBackdrop, { url: screen.imageUrl, overlay: screen.overlay !== false, mono: screen.mono === true });
     }
     return undefined;
 }
@@ -164,6 +172,9 @@ const BuildContext = createContext(false);
 // relies on this, so changing it breaks existing projects.
 /** Space between paragraphs: 75% of the font size. */
 export const PARA_GAP = "0.75em";
+/** Between paragraphs of body text: this much more than a line break, at any
+ * size. Every `body` field is drawn with it. */
+export const BODY_PARA_GAP = 8;
 /** A copy field's paragraphs, in order, each still holding its line breaks.
  * Runs of blank lines count as one break, and empty paragraphs are dropped. */
 export function splitParagraphs(text) {
@@ -210,26 +221,25 @@ export function built(...texts) {
     }
     return { custom: ats, "data-build": t };
 }
-/** Copy as it was typed: a block per paragraph, PARA_GAP apart, and its line
+/** Copy as it was typed: a block per paragraph, `gap` apart, and its line
  * breaks kept. Spans rather than <p>, so it can sit inside a heading or a
- * blockquote. `styled` runs the inline markup (renderStyledText); `nowrap`
+ * blockquote. The inline markup is drawn everywhere (renderStyledText); `nowrap`
  * breaks only where the author did; `lead` goes in front of the first
  * paragraph, inline with it. Inside a slide's build, a run after a pause is
  * a variant child of its item, which times it (built); elsewhere the pause is
  * just dropped. Every place copy is drawn goes through here. */
-export function Paragraphs({ text, styled = false, nowrap = false, lead }) {
+export function Paragraphs({ text, nowrap = false, lead, gap = PARA_GAP }) {
     const building = useContext(BuildContext);
     const reduced = useReducedMotion();
-    const draw = (s) => (styled ? renderStyledText(s) : s);
     return (_jsx(_Fragment, { children: pausedParagraphs(text).paras.map((runs, i) => {
-            const style = { display: "block", marginTop: i ? PARA_GAP : 0, whiteSpace: nowrap ? "pre" : "pre-line" };
+            const style = { display: "block", marginTop: i ? gap : 0, whiteSpace: nowrap ? "pre" : "pre-line" };
             // A paragraph that is one paused run arrives whole.
             if (building && runs.length === 1 && runs[0].wait > 0) {
-                return (_jsxs(motion.span, { variants: reduced ? reducedItem : revealBlock, style: style, children: [i === 0 && lead, draw(runs[0].text)] }, i));
+                return (_jsxs(motion.span, { variants: reduced ? reducedItem : revealBlock, style: style, children: [i === 0 && lead, renderStyledText(runs[0].text)] }, i));
             }
             return (_jsxs("span", { style: style, children: [i === 0 && lead, runs.map((run, j) => building && run.wait > 0
-                        ? _jsx(motion.span, { variants: reduced ? reducedItem : revealInline, children: draw(run.text) }, j)
-                        : _jsx(Fragment, { children: draw(run.text) }, j))] }, i));
+                        ? _jsx(motion.span, { variants: reduced ? reducedItem : revealInline, children: renderStyledText(run.text) }, j)
+                        : _jsx(Fragment, { children: renderStyledText(run.text) }, j))] }, i));
         }) }));
 }
 /** Numbered annotation dots overlaid on the Annotated (showcase) image, matching
@@ -298,6 +308,28 @@ export function basicColors(theme, imageTextDark = false) {
         default: return { bg: "#ffffff", eyebrow: B_RED, title: B_BLACK, body: B_BLACK };
     }
 }
+/** Where an Intro's parts sit: the text's half, and the image's, if it has one.
+ * The two are independent, so the image can be behind the text, where it
+ * covers the theme's color, or behind the data points. */
+export function introSides(screen) {
+    return {
+        textSide: screen.basicTextSide ?? "left",
+        imageSide: screen.introImage && screen.imageUrl ? screen.introImageSide ?? "left" : undefined,
+    };
+}
+/** An Intro has the solid themes only: the color behind its text, and the
+ * text's own. Its image is a separate element (`introImage`). */
+export const introTheme = (screen) => (!screen.basicTheme || screen.basicTheme === "image" ? "light" : screen.basicTheme);
+const introColors = (screen) => basicColors(introTheme(screen));
+/** An Intro whose image was still a theme, as the image it has now beside the
+ * solid theme its text was drawn in. Anything else is returned as it is. Used
+ * on load, and when a slide with the Image theme is switched to an Intro. */
+export function foldIntroImage(screen) {
+    if (screen.layout !== "overview" || screen.basicTheme !== "image")
+        return screen;
+    const behindText = (screen.introImageSide ?? "left") === (screen.basicTextSide ?? "left");
+    return { ...screen, introImage: true, basicTheme: behindText && !screen.imageTextDark ? "dark" : "light" };
+}
 /** CTA pill for the Basic templates. Red/white by default (black on hover);
  * inverts to white/red on the Red theme where a red pill would vanish. */
 /** The slide's button, or null for none. A link opens its URL in a new tab; a
@@ -339,7 +371,7 @@ export function BasicText({ screen, colors, item, theme, titleSize = 51, bodySiz
     const button = slideButton(screen, onNext);
     // The block fills its column's height, so an image under the body takes
     // what's left of it and shrinks rather than running off the slide.
-    return (_jsxs("div", { style: { display: "flex", flexDirection: "column", gap, height: "100%", flex: "0 1 auto", minHeight: 0 }, children: [screen.eyebrow && (_jsx("div", { style: { fontSize: 20, fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", lineHeight: 1, color: colors.eyebrow, whiteSpace: "pre-line", marginBottom: -10 }, children: _jsx(BuildContext.Provider, { value: false, children: _jsx(Paragraphs, { text: screen.eyebrow }) }) })), screen.title && (_jsx(motion.div, { variants: item, ...built(screen.title), style: { fontSize: titleSize, fontWeight: 700, letterSpacing: titleLetterSpacing, lineHeight: 1.3, color: colors.title, whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), screen.body && (_jsx(motion.div, { variants: item, ...built(screen.body), style: { fontSize: bodySize, fontWeight: 400, letterSpacing: bodyLetterSpacing, lineHeight: 1.6, color: bodyColor ?? colors.body }, children: _jsx(Paragraphs, { text: screen.body }) })), screen.list && screen.list.some(Boolean) && (_jsx("ol", { style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }, children: screen.list.map((text, i) => text && (_jsxs(motion.li, { variants: item, ...built(text), style: { display: "flex", gap: 16, fontSize: bodySize, lineHeight: 1.6, letterSpacing: bodyLetterSpacing }, children: [_jsxs("span", { style: { flex: "none", minWidth: "1.4em", fontWeight: 700, color: colors.eyebrow, fontVariantNumeric: "tabular-nums" }, children: [i + 1, "."] }), _jsx("span", { style: { minWidth: 0, color: colors.title }, children: _jsx(Paragraphs, { text: text }) })] }, i))) })), screen.bodyImage && (_jsx(motion.div, { variants: item, ...built(), style: { flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column", alignItems: "flex-start" }, children: _jsx(LightboxTrigger, { onOpen: () => onImage?.(screen.bodyImage), style: { display: "flex", flexDirection: "column", minHeight: 0, maxWidth: "100%", maxHeight: "100%" }, children: _jsx("img", { src: screen.bodyImage, alt: "", style: { display: "block", maxWidth: "100%", maxHeight: "100%", minHeight: 0, objectFit: "contain", borderRadius: B_RADIUS } }) }) })), button && (_jsx(motion.div, { variants: item, ...built(), style: { width: "fit-content", marginTop: 8 }, children: _jsx(BasicCtaButton, { href: button.href, label: button.label, theme: theme, onClick: button.onClick, ghost: screen.linkStyle === "ghost" }) }))] }));
+    return (_jsxs("div", { style: { display: "flex", flexDirection: "column", gap, height: "100%", flex: "0 1 auto", minHeight: 0 }, children: [screen.eyebrow && (_jsx("div", { style: { fontSize: 20, fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", lineHeight: 1, color: colors.eyebrow, whiteSpace: "pre-line", marginBottom: -10 }, children: _jsx(BuildContext.Provider, { value: false, children: _jsx(Paragraphs, { text: screen.eyebrow }) }) })), screen.title && (_jsx(motion.div, { variants: item, ...built(screen.title), style: { fontSize: titleSize, fontWeight: 700, letterSpacing: titleLetterSpacing, lineHeight: 1.3, color: colors.title, whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), screen.body && (_jsx(motion.div, { variants: item, ...built(screen.body), style: { fontSize: bodySize, fontWeight: 400, letterSpacing: bodyLetterSpacing, lineHeight: 1.6, color: bodyColor ?? colors.body }, children: _jsx(Paragraphs, { text: screen.body, gap: BODY_PARA_GAP }) })), screen.list && screen.list.some(Boolean) && (_jsx("ol", { style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }, children: screen.list.map((text, i) => text && (_jsxs(motion.li, { variants: item, ...built(text), style: { display: "flex", gap: 16, fontSize: bodySize, lineHeight: 1.6, letterSpacing: bodyLetterSpacing }, children: [_jsxs("span", { style: { flex: "none", minWidth: "1.4em", fontWeight: 700, color: colors.eyebrow, fontVariantNumeric: "tabular-nums" }, children: [i + 1, "."] }), _jsx("span", { style: { minWidth: 0, color: colors.title }, children: _jsx(Paragraphs, { text: text }) })] }, i))) })), screen.bodyImage && (_jsx(motion.div, { variants: item, ...built(), style: { flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column", alignItems: "flex-start" }, children: _jsx(LightboxTrigger, { onOpen: () => onImage?.(screen.bodyImage), style: { display: "flex", flexDirection: "column", minHeight: 0, maxWidth: "100%", maxHeight: "100%" }, children: _jsx("img", { src: screen.bodyImage, alt: "", style: { display: "block", maxWidth: "100%", maxHeight: "100%", minHeight: 0, objectFit: "contain", borderRadius: B_RADIUS } }) }) })), button && (_jsx(motion.div, { variants: item, ...built(), style: { width: "fit-content", marginTop: 8 }, children: _jsx(BasicCtaButton, { href: button.href, label: button.label, theme: theme, onClick: button.onClick, ghost: screen.linkStyle === "ghost" }) }))] }));
 }
 // ─── A single rendered screen ──────────────────────────────────────
 export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = false, onAnnotationMove, logoSrc, footnote, onNext }) {
@@ -420,7 +452,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
     const bodyEl = screen.body ? (_jsx(motion.div, { variants: item, ...built(screen.body), style: {
             fontSize: 19 * textScale, lineHeight: 1.5, marginTop: 28, letterSpacing: card ? 0.5 : undefined,
             maxWidth: 640, opacity: 0.82, fontWeight: 400,
-        }, children: _jsx(Paragraphs, { text: screen.body }) })) : null;
+        }, children: _jsx(Paragraphs, { text: screen.body, gap: BODY_PARA_GAP }) })) : null;
     // Optional button: an outbound link (e.g. a Figma prototype) or a next
     // button (see slideButton). Uses the shared CaseStudyLink pill (red → black
     // on hover); wrapped in motion.div to keep the entrance stagger. A link
@@ -455,7 +487,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
     else if (screen.layout === "showcase") {
         // Annotated showcase: large hero image + numbered callouts down the side.
         const notes = screen.items ?? [];
-        inner = (_jsxs("div", { style: { display: "grid", gridTemplateColumns: "1.15fr 1fr", gap: 64, alignItems: "start", width: "100%", maxWidth: 1200 }, children: [_jsxs("div", { style: { minWidth: 0 }, children: [eyebrowEl, screen.imageUrl && (_jsxs(motion.div, { variants: item, ...built(), style: { position: "relative", aspectRatio: "4 / 3", borderRadius: 12, overflow: "hidden" }, children: [_jsx("img", { src: screen.imageUrl, alt: "", style: { width: "100%", height: "100%", objectFit: "cover" } }), _jsx(ShowcaseDots, { notes: notes, accent: screen.accent, onMove: onAnnotationMove })] }))] }), _jsxs("div", { style: { minWidth: 0 }, children: [screen.title && (_jsx(motion.h2, { variants: item, ...built(screen.title), style: { fontSize: 36, lineHeight: 1.1, fontWeight: 700, margin: "0 0 28px", whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), _jsx("div", { style: { display: "flex", flexDirection: "column", gap: 22 }, children: notes.map((it, i) => (_jsxs(motion.div, { variants: item, ...built(it.label, it.body), style: { display: "grid", gridTemplateColumns: "32px 1fr", gap: 16, alignItems: "start" }, children: [_jsx("span", { style: { width: 30, height: 30, borderRadius: 999, background: screen.accent, color: "#fff", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", fontVariantNumeric: "tabular-nums" }, children: i + 1 }), _jsxs("div", { children: [_jsx("div", { style: { fontSize: 16, fontWeight: 700, letterSpacing: "0.01em", whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: it.label }) }), _jsx("div", { style: { fontSize: 14, opacity: 0.75, marginTop: 4, lineHeight: 1.5 }, children: _jsx(Paragraphs, { text: it.body }) })] })] }, it.id))) })] })] }));
+        inner = (_jsxs("div", { style: { display: "grid", gridTemplateColumns: "1.15fr 1fr", gap: 64, alignItems: "start", width: "100%", maxWidth: 1200 }, children: [_jsxs("div", { style: { minWidth: 0 }, children: [eyebrowEl, screen.imageUrl && (_jsxs(motion.div, { variants: item, ...built(), style: { position: "relative", aspectRatio: "4 / 3", borderRadius: 12, overflow: "hidden" }, children: [_jsx("img", { src: screen.imageUrl, alt: "", style: { width: "100%", height: "100%", objectFit: "cover" } }), _jsx(ShowcaseDots, { notes: notes, accent: screen.accent, onMove: onAnnotationMove })] }))] }), _jsxs("div", { style: { minWidth: 0 }, children: [screen.title && (_jsx(motion.h2, { variants: item, ...built(screen.title), style: { fontSize: 36, lineHeight: 1.1, fontWeight: 700, margin: "0 0 28px", whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), _jsx("div", { style: { display: "flex", flexDirection: "column", gap: 22 }, children: notes.map((it, i) => (_jsxs(motion.div, { variants: item, ...built(it.label, it.body), style: { display: "grid", gridTemplateColumns: "32px 1fr", gap: 16, alignItems: "start" }, children: [_jsx("span", { style: { width: 30, height: 30, borderRadius: 999, background: screen.accent, color: "#fff", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", fontVariantNumeric: "tabular-nums" }, children: i + 1 }), _jsxs("div", { children: [_jsx("div", { style: { fontSize: 16, fontWeight: 700, letterSpacing: "0.01em", whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: it.label }) }), _jsx("div", { style: { fontSize: 14, opacity: 0.75, marginTop: 4, lineHeight: 1.5 }, children: _jsx(Paragraphs, { text: it.body, gap: BODY_PARA_GAP }) })] })] }, it.id))) })] })] }));
     }
     else if (screen.layout === "bento") {
         // Bento mosaic: big image, accent stat block, text cell, and a small image.
@@ -465,7 +497,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
         const hasStat = !!(stat?.value?.trim() || stat?.label?.trim());
         const cellRadius = 12;
         const imgStyle = { width: "100%", height: "100%", objectFit: "cover" };
-        inner = (_jsxs("div", { style: { width: "100%", maxWidth: 1160 }, children: [eyebrowEl, screen.title && (_jsx(motion.h2, { variants: item, ...built(screen.title), style: { fontSize: 36, lineHeight: 1.1, fontWeight: 700, margin: "0 0 28px", whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), _jsxs("div", { style: { display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 18, height: 360 }, children: [screen.imageUrl && (_jsx(motion.div, { variants: item, ...built(), style: { gridColumn: "1", gridRow: "1 / 3", borderRadius: cellRadius, overflow: "hidden" }, children: _jsx("img", { src: screen.imageUrl, alt: "", style: imgStyle }) })), hasStat && (_jsxs(motion.div, { variants: item, ...built(stat?.label), style: { gridColumn: "2 / 4", gridRow: "1", borderRadius: cellRadius, background: screen.accent, color: "#fff", padding: 28, display: "flex", flexDirection: "column", justifyContent: "center" }, children: [stat?.value?.trim() && _jsx("div", { style: { fontSize: 48, fontWeight: 700, letterSpacing: 0, lineHeight: 1 }, children: stat.value }), stat?.label?.trim() && _jsx("div", { style: { fontSize: 16, marginTop: stat.value?.trim() ? 10 : 0, opacity: 0.85 }, children: _jsx(Paragraphs, { text: stat.label }) })] })), screen.imageUrl2 && (_jsx(motion.div, { variants: item, ...built(), style: { gridColumn: "2", gridRow: "2", borderRadius: cellRadius, overflow: "hidden" }, children: _jsx("img", { src: screen.imageUrl2, alt: "", style: imgStyle }) })), screen.body?.trim() && (_jsx(motion.div, { variants: item, ...built(screen.body), style: { gridColumn: "3", gridRow: "2", borderRadius: cellRadius, background: bg, padding: 22, display: "flex", alignItems: "center" }, children: _jsx("div", { style: { fontSize: 15, lineHeight: 1.5, opacity: 0.85 }, children: _jsx(Paragraphs, { text: screen.body }) }) }))] })] }));
+        inner = (_jsxs("div", { style: { width: "100%", maxWidth: 1160 }, children: [eyebrowEl, screen.title && (_jsx(motion.h2, { variants: item, ...built(screen.title), style: { fontSize: 36, lineHeight: 1.1, fontWeight: 700, margin: "0 0 28px", whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), _jsxs("div", { style: { display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 18, height: 360 }, children: [screen.imageUrl && (_jsx(motion.div, { variants: item, ...built(), style: { gridColumn: "1", gridRow: "1 / 3", borderRadius: cellRadius, overflow: "hidden" }, children: _jsx("img", { src: screen.imageUrl, alt: "", style: imgStyle }) })), hasStat && (_jsxs(motion.div, { variants: item, ...built(stat?.label), style: { gridColumn: "2 / 4", gridRow: "1", borderRadius: cellRadius, background: screen.accent, color: "#fff", padding: 28, display: "flex", flexDirection: "column", justifyContent: "center" }, children: [stat?.value?.trim() && _jsx("div", { style: { fontSize: 48, fontWeight: 700, letterSpacing: 0, lineHeight: 1 }, children: stat.value }), stat?.label?.trim() && _jsx("div", { style: { fontSize: 16, marginTop: stat.value?.trim() ? 10 : 0, opacity: 0.85 }, children: _jsx(Paragraphs, { text: stat.label }) })] })), screen.imageUrl2 && (_jsx(motion.div, { variants: item, ...built(), style: { gridColumn: "2", gridRow: "2", borderRadius: cellRadius, overflow: "hidden" }, children: _jsx("img", { src: screen.imageUrl2, alt: "", style: imgStyle }) })), screen.body?.trim() && (_jsx(motion.div, { variants: item, ...built(screen.body), style: { gridColumn: "3", gridRow: "2", borderRadius: cellRadius, background: bg, padding: 22, display: "flex", alignItems: "center" }, children: _jsx("div", { style: { fontSize: 15, lineHeight: 1.5, opacity: 0.85 }, children: _jsx(Paragraphs, { text: screen.body, gap: BODY_PARA_GAP }) }) }))] })] }));
     }
     else if (screen.layout === "cover") {
         // Title Card: the Basic 1-column template with larger text (scale 1.25).
@@ -475,19 +507,26 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
         inner = (_jsx("div", { style: { position: "absolute", inset: 0, background: c.bg, overflow: "hidden" }, children: _jsx("div", { style: { position: "absolute", left: B_M, top: B_M + logoClear, right: B_M, bottom: B_M + noteClear, zIndex: 1 }, children: _jsx(BasicText, { screen: screen, colors: c, item: item, onNext: onNext, onImage: (src) => setLightbox({ src }), theme: theme, titleSize: 88 * 0.8, bodySize: 44 * 0.8, gap: 40, bodyColor: theme === "light" ? "#808080" : undefined, bodyLetterSpacing: "0.01em", titleLetterSpacing: "1px" }) }) }));
     }
     else if (screen.layout === "overview") {
-        // Intro: left half = Basic 1-column (themed); right half (always white) = a
-        // list of project data points (label + value), count set by the user.
-        const theme = screen.basicTheme ?? "light";
-        const c = basicColors(theme, screen.imageTextDark);
+        // Intro: one half = Basic 1-column text on the theme's color; the other = a
+        // list of project data points (label + value) on white, count set by the
+        // user. An image can fill either half, over whatever is behind it there.
+        const theme = introTheme(screen);
+        const { textSide, imageSide } = introSides(screen);
+        const c = basicColors(theme);
         const points = screen.items ?? [];
-        inner = (_jsxs("div", { style: { position: "absolute", inset: 0, overflow: "hidden" }, children: [_jsx("div", { style: { position: "absolute", top: 0, bottom: 0, right: 0, width: B_HALF, background: "#ffffff" } }), _jsx("div", { style: { position: "absolute", left: 0, top: 0, bottom: 0, width: B_HALF, background: c.bg } }), _jsxs("div", { style: { position: "absolute", left: B_M, top: B_M + logoClear, bottom: B_M + noteClear, width: B_COL, zIndex: 1, display: "flex", flexDirection: "column" }, children: [_jsx(BasicText, { screen: screen, colors: c, item: item, onNext: onNext, onImage: (src) => setLightbox({ src }), theme: theme, titleLetterSpacing: "1px" }), cta && _jsx(motion.div, { variants: item, ...built(), style: { marginTop: 32, width: "fit-content" }, children: cta })] }), _jsx("div", { style: { position: "absolute", left: STAGE_W - B_M - B_COL, top: B_M, width: B_COL, zIndex: 1, display: "flex", flexDirection: "column" }, children: points.map((it, i) => (_jsxs("div", { children: [i > 0 && _jsx("div", { style: { height: 1, background: "#e5e3df", margin: "18px 0" } }), _jsxs(motion.div, { variants: item, ...built(it.label, it.body), style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }, children: [_jsx("div", { style: { fontSize: 13, fontWeight: 600, letterSpacing: "0.03em", textTransform: "uppercase", lineHeight: 1.6, color: B_RED, whiteSpace: "nowrap", flexShrink: 0 }, children: _jsx(Paragraphs, { text: it.label, nowrap: true }) }), _jsx("div", { style: { width: "68%", flexShrink: 0, fontSize: 16, fontWeight: 400, letterSpacing: "0", lineHeight: 1.6, color: B_BLACK }, children: _jsx(Paragraphs, { text: it.body }) })] })] }, it.id))) })] }));
+        // Over the image, the data points turn white; the theme's text is the
+        // text's, and says nothing about them.
+        const pointsOnImage = !!imageSide && imageSide !== textSide;
+        const p = pointsOnImage ? basicColors("image") : basicColors("light");
+        const columnLeft = (side) => (side === "left" ? B_M : STAGE_W - B_M - B_COL);
+        inner = (_jsxs("div", { style: { position: "absolute", inset: 0, overflow: "hidden" }, children: [_jsxs("div", { style: { ...(theme === "red" && imageSide !== textSide ? MARKS_ON_RED : {}), position: "absolute", left: columnLeft(textSide), top: B_M + logoClear, bottom: B_M + noteClear, width: B_COL, zIndex: 1, display: "flex", flexDirection: "column" }, children: [_jsx(BasicText, { screen: screen, colors: c, item: item, onNext: onNext, onImage: (src) => setLightbox({ src }), theme: theme, titleLetterSpacing: "1px" }), cta && _jsx(motion.div, { variants: item, ...built(), style: { marginTop: 32, width: "fit-content" }, children: cta })] }), _jsx("div", { style: { position: "absolute", left: columnLeft(textSide === "left" ? "right" : "left"), top: B_M, width: B_COL, zIndex: 1, display: "flex", flexDirection: "column" }, children: points.map((it, i) => (_jsxs("div", { children: [i > 0 && _jsx("div", { style: { height: 1, background: pointsOnImage ? p.body : "#e5e3df", opacity: pointsOnImage ? 0.35 : undefined, margin: "18px 0" } }), _jsxs(motion.div, { variants: item, ...built(it.label, it.body), style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }, children: [_jsx("div", { style: { fontSize: 13, fontWeight: 600, letterSpacing: "0.03em", textTransform: "uppercase", lineHeight: 1.6, color: p.eyebrow, whiteSpace: "nowrap", flexShrink: 0 }, children: _jsx(Paragraphs, { text: it.label, nowrap: true }) }), _jsx("div", { style: { width: "68%", flexShrink: 0, fontSize: 16, fontWeight: 400, letterSpacing: "0", lineHeight: 1.6, color: p.body }, children: _jsx(Paragraphs, { text: it.body, gap: BODY_PARA_GAP }) })] })] }, it.id))) })] }));
     }
     else if (screen.layout === "quote") {
         // Pull-quote on a themed full-bleed background (Light / Dark / Red / Image),
         // using the same theme model as the Basic layouts.
         const theme = screen.basicTheme ?? "light";
         const c = basicColors(theme, screen.imageTextDark);
-        inner = (_jsx("div", { style: { position: "absolute", inset: 0, background: c.bg, overflow: "hidden" }, children: _jsxs("div", { style: { position: "absolute", left: B_M, top: B_M + logoClear, right: B_M, bottom: B_M, zIndex: 1, textAlign: "left" }, children: [screen.eyebrow && (_jsx("div", { style: { fontSize: 20, lineHeight: 1, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 600, color: c.eyebrow, marginBottom: 30, whiteSpace: "pre-line" }, children: _jsx(BuildContext.Provider, { value: false, children: _jsx(Paragraphs, { text: screen.eyebrow }) }) })), _jsx(motion.div, { variants: item, ...built(), "aria-hidden": "true", style: { fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 128, lineHeight: 0.85, fontWeight: 700, color: c.eyebrow, marginBottom: 8 }, children: "\u201C" }), screen.title && (_jsx(motion.blockquote, { variants: item, ...built(screen.title), style: { fontSize: 46, lineHeight: 1.32, fontWeight: 700, letterSpacing: 0, margin: "-30px 0 0", maxWidth: 920, color: c.title, whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), screen.body && (_jsx(motion.div, { variants: item, ...built(screen.body), style: { fontSize: 19, marginTop: 32, fontWeight: 500, fontStyle: "italic", color: c.body, whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.body, lead: _jsx("span", { style: { color: c.eyebrow }, children: "\u2014 " }) }) }))] }) }));
+        inner = (_jsx("div", { style: { position: "absolute", inset: 0, background: c.bg, overflow: "hidden" }, children: _jsxs("div", { style: { position: "absolute", left: B_M, top: B_M + logoClear, right: B_M, bottom: B_M, zIndex: 1, textAlign: "left" }, children: [screen.eyebrow && (_jsx("div", { style: { fontSize: 20, lineHeight: 1, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 600, color: c.eyebrow, marginBottom: 30, whiteSpace: "pre-line" }, children: _jsx(BuildContext.Provider, { value: false, children: _jsx(Paragraphs, { text: screen.eyebrow }) }) })), _jsx(motion.div, { variants: item, ...built(), "aria-hidden": "true", style: { fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 128, lineHeight: 0.85, fontWeight: 700, color: c.eyebrow, marginBottom: 8 }, children: "\u201C" }), screen.title && (_jsx(motion.blockquote, { variants: item, ...built(screen.title), style: { fontSize: 46, lineHeight: 1.32, fontWeight: 700, letterSpacing: 0, margin: "-30px 0 0", maxWidth: 920, color: c.title, whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), screen.body && (_jsx(motion.div, { variants: item, ...built(screen.body), style: { fontSize: 19, marginTop: 32, fontWeight: 500, fontStyle: "italic", color: c.body, whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.body, gap: BODY_PARA_GAP, lead: _jsx("span", { style: { color: c.eyebrow }, children: "\u2014 " }) }) }))] }) }));
     }
     else if (screen.layout === "basic1") {
         // Basic 1-column: full-bleed background (color or image) + a text block
@@ -539,15 +578,16 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
         const run = animateNote(noteRef.current, { opacity: 1 }, { delay: buildLength(fitRef.current) + 0.5, duration: reduced ? 0.3 : 0.65 });
         return () => run.stop();
     }, [footnote, play, reduced, screen]);
-    const noteLeft = screen.layout === "basic2" && screen.basicTextSide === "right" ? STAGE_W - B_M - B_COL : fullBleed ? B_M : pad;
+    const noteLeft = (screen.layout === "basic2" || screen.layout === "overview") && screen.basicTextSide === "right" ? STAGE_W - B_M - B_COL : fullBleed ? B_M : pad;
     const noteColor = fullBleed
-        ? basicColors(screen.layout === "basic2" && screen.basicTheme === "image" ? "light" : (screen.basicTheme ?? "light"), screen.imageTextDark).body
+        ? basicColors(screen.layout === "overview" ? introTheme(screen) : screen.layout === "basic2" && screen.basicTheme === "image" ? "light" : (screen.basicTheme ?? "light"), screen.imageTextDark).body
         : fg;
     const noteEl = footnote ? (_jsx("div", { ref: noteRef, style: { position: "absolute", left: noteLeft, bottom: fullBleed ? B_M : pad, zIndex: 3, fontSize: 13, lineHeight: 1, color: noteColor, opacity: play ? 0 : 1, pointerEvents: "none" }, children: _jsx("span", { style: { opacity: 0.8 }, children: footnote }) })) : null;
     const logoEl = screen.showLogo && logoSrc ? (_jsx("div", { style: { position: "absolute", left: logoLeft, top: 12, width: 300, height: 80, zIndex: 3, pointerEvents: "none" }, children: _jsx(LogoMark, { src: logoSrc, position: "left top", style: { width: "100%", height: "100%" } }) })) : null;
     return (_jsxs("div", { style: {
+            ...(isBasic && screen.basicTheme === "red" ? MARKS_ON_RED : {}),
             position: "relative",
-            width: STAGE_W, height: STAGE_H, background: isBasic || (screen.layout === "overview" && screen.imageUrl) ? "transparent" : bg, color: fg,
+            width: STAGE_W, height: STAGE_H, background: isBasic || screen.layout === "overview" ? "transparent" : bg, color: fg,
             display: "flex",
             // Full-bleed layouts (Basic / Title Card / Intro) stretch to fill the stage
             // and manage their own margins; everything else is a centered content block.

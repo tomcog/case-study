@@ -33,7 +33,7 @@
 // leans on, since it survives a re-ingest that moves the element.
 
 import type { ProjectPreview, Screen } from "../core.js";
-import { stripPauses } from "../ui/renderStyledText.js";
+import { plainCopy } from "../ui/renderStyledText.js";
 
 /** What a step shows. The app named by `WalkthroughStep.app` keeps running
  * whichever of these is on screen. */
@@ -242,8 +242,8 @@ export const slideOf = (step?: WalkthroughStep): Screen | undefined => {
  * it became a slide and can't be seen, so it doesn't get to name it. */
 export function stepLabel(step?: WalkthroughStep): { eyebrow?: string; title?: string } {
   const slide = slideOf(step);
-  const plain = (text?: string) => text && stripPauses(text);
-  return slide ? { eyebrow: plain(slide.eyebrow), title: plain(slide.title) } : { eyebrow: step?.eyebrow, title: step?.title };
+  const plain = (text?: string) => text && plainCopy(text);
+  return slide ? { eyebrow: plain(slide.eyebrow), title: plain(slide.title) } : { eyebrow: plain(step?.eyebrow), title: plain(step?.title) };
 }
 
 export interface ContentsEntry {
@@ -260,7 +260,7 @@ export function contentsOf(steps: WalkthroughStep[]): ContentsEntry[] {
   return steps.flatMap((step, index) => {
     if (!step.listed) return [];
     // One line in a list: a title's line breaks fold into spaces.
-    const label = (step.listLabel || stepLabel(step).title || "").replace(/\s+/g, " ").trim();
+    const label = (plainCopy(step.listLabel ?? "") || stepLabel(step).title || "").replace(/\s+/g, " ").trim();
     return label ? [{ index, label }] : [];
   });
 }

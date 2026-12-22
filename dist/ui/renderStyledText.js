@@ -1,6 +1,14 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
 import { RED } from "../theme.js";
+const MARKUP = /(\{(?:\*\*[^*]+\*\*|[^}]+)\}|\*\*[^*]+\*\*|__[^_]+__|\[[^\]]+\]\([^)]+\)|\[[^\]]+\])/g;
+// The two marking colors. Neither can be read on the Red theme, so copy drawn
+// on it swaps them for ones that can (MARKS_ON_RED).
+const MARK = `var(--cs-mark, ${RED})`;
+const MARK_MUTED = "var(--cs-mark-muted, #838383)";
+/** Spread onto the style of an element that puts its copy on the brand red:
+ * `{red}` and links take the text's white there, and `[gray]` a faded white. */
+export const MARKS_ON_RED = { "--cs-mark": "#ffffff", "--cs-mark-muted": "rgba(255,255,255,0.65)" };
 /**
  * Lightweight inline markup parser.
  *
@@ -16,16 +24,15 @@ import { RED } from "../theme.js";
  * build, read by splitPauses, and every place copy is drawn strips it.
  */
 export function renderStyledText(text) {
-    const pattern = /(\{(?:\*\*[^*]+\*\*|[^}]+)\}|\*\*[^*]+\*\*|__[^_]+__|\[[^\]]+\]\([^)]+\)|\[[^\]]+\])/g;
-    const tokens = text.split(pattern);
+    const tokens = text.split(MARKUP);
     return tokens.map((token, i) => {
         // {**bold + red**} or {red}
         if (token.startsWith("{") && token.endsWith("}")) {
             const inner = token.slice(1, -1);
             if (inner.startsWith("**") && inner.endsWith("**")) {
-                return _jsx("strong", { style: { fontWeight: 700, color: RED }, children: inner.slice(2, -2) }, i);
+                return _jsx("strong", { style: { fontWeight: 700, color: MARK }, children: inner.slice(2, -2) }, i);
             }
-            return _jsx("span", { style: { color: RED }, children: inner }, i);
+            return _jsx("span", { style: { color: MARK }, children: inner }, i);
         }
         // **bold**
         if (token.startsWith("**") && token.endsWith("**")) {
@@ -33,15 +40,15 @@ export function renderStyledText(text) {
         }
         // __bold + red__ (legacy)
         if (token.startsWith("__") && token.endsWith("__")) {
-            return _jsx("strong", { style: { fontWeight: 700, color: RED }, children: token.slice(2, -2) }, i);
+            return _jsx("strong", { style: { fontWeight: 700, color: MARK }, children: token.slice(2, -2) }, i);
         }
         // [label](url)
         const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
         if (linkMatch)
             return _jsx(StyledLink, { href: linkMatch[2], children: linkMatch[1] }, i);
-        // [text] → middle gray, one step lighter than surrounding text
+        // [text] → middle gray, at the surrounding text's weight
         if (token.startsWith("[") && token.endsWith("]")) {
-            return _jsx("span", { style: { color: "#838383", fontWeight: "lighter" }, children: token.slice(1, -1) }, i);
+            return _jsx("span", { style: { color: MARK_MUTED }, children: token.slice(1, -1) }, i);
         }
         return token;
     });
@@ -49,7 +56,9 @@ export function renderStyledText(text) {
 // Red link whose 4px underline wipes in from the left on hover.
 function StyledLink({ href, children }) {
     const [hover, setHover] = useState(false);
-    return (_jsxs("a", { href: href, target: "_blank", rel: "noopener noreferrer", onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false), style: { position: "relative", display: "inline-block", color: RED, fontWeight: 600, textDecoration: "none" }, children: [children, _jsx("span", { style: { position: "absolute", left: 0, right: 0, bottom: -1, height: 4, background: RED, transformOrigin: "left", transform: hover ? "scaleX(1)" : "scaleX(0)", transition: "transform 0.2s" } })] }));
+    return (
+    // The click is the link's alone: on a slide, one anywhere else moves the player on.
+    _jsxs("a", { href: href, target: "_blank", rel: "noopener noreferrer", onClick: (e) => e.stopPropagation(), onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false), style: { position: "relative", display: "inline-block", color: MARK, fontWeight: 600, textDecoration: "none" }, children: [children, _jsx("span", { style: { position: "absolute", left: 0, right: 0, bottom: -1, height: 4, background: MARK, transformOrigin: "left", transform: hover ? "scaleX(1)" : "scaleX(0)", transition: "transform 0.2s" } })] }));
 }
 // A beat in a slide's build: `<pause 1 sec>`, `<pause 1.5s>`, `<pause 500ms>`.
 // A bare number is seconds, and `<pause>` alone is one second.
@@ -72,4 +81,12 @@ export function splitPauses(text) {
 }
 /** Copy with its pauses taken out, for anywhere it is shown without a build. */
 export const stripPauses = (text) => splitPauses(text).map((p) => p.text).join("");
+/** Copy as plain words: no pauses, and the marking characters gone from around
+ * the text they mark. For naming a step in a list. */
+export const plainCopy = (text) => stripPauses(text).split(MARKUP).map((token, i) => {
+    if (i % 2 === 0)
+        return token;
+    const link = token.match(/^\[([^\]]+)\]\([^)]+\)$/);
+    return link ? link[1] : token.replace(/^(?:\{\*\*|\{|\*\*|__|\[)|(?:\*\*\}|\}|\*\*|__|\])$/g, "");
+}).join("");
 //# sourceMappingURL=renderStyledText.js.map

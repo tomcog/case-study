@@ -15,7 +15,7 @@ import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import { Segment, SegmentedControl, Toolbar } from "@tomcoggia/ui";
 import { INK, RED } from "../theme.js";
 import { SlideView } from "../slide.js";
-import { Paragraphs } from "../core.js";
+import { BODY_PARA_GAP, Paragraphs } from "../core.js";
 import { CaseStudyLink } from "../ui/CaseStudyLink.js";
 import type { Screen } from "../core.js";
 import { Callouts, STAGE_BG, Spotlight, StageNotice, StageStill, areaBox, spotlightBox, toBox, useApp } from "./stage.js";
@@ -255,7 +255,7 @@ export function WalkthroughPlayer({ content, apps = [], startIndex = 0, projectI
                     </h2>
                   )}
                   {step.body && (
-                    <div style={{ fontSize: 15, lineHeight: 1.6, color: "#45413d" }}><Paragraphs text={step.body} styled /></div>
+                    <div style={{ fontSize: 15, lineHeight: 1.6, color: "#45413d" }}><Paragraphs text={step.body} gap={BODY_PARA_GAP} /></div>
                   )}
                   {step.imageUrl && (
                     <img src={step.imageUrl} alt="" style={{ display: "block", width: "100%", borderRadius: 10, marginTop: 18, border: `1px solid ${LINE}` }} />

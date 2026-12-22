@@ -1,5 +1,16 @@
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { RED } from "../theme.js";
+
+const MARKUP = /(\{(?:\*\*[^*]+\*\*|[^}]+)\}|\*\*[^*]+\*\*|__[^_]+__|\[[^\]]+\]\([^)]+\)|\[[^\]]+\])/g;
+
+// The two marking colors. Neither can be read on the Red theme, so copy drawn
+// on it swaps them for ones that can (MARKS_ON_RED).
+const MARK = `var(--cs-mark, ${RED})`;
+const MARK_MUTED = "var(--cs-mark-muted, #838383)";
+
+/** Spread onto the style of an element that puts its copy on the brand red:
+ * `{red}` and links take the text's white there, and `[gray]` a faded white. */
+export const MARKS_ON_RED = { "--cs-mark": "#ffffff", "--cs-mark-muted": "rgba(255,255,255,0.65)" } as CSSProperties;
 
 /**
  * Lightweight inline markup parser.
@@ -16,17 +27,16 @@ import { RED } from "../theme.js";
  * build, read by splitPauses, and every place copy is drawn strips it.
  */
 export function renderStyledText(text: string): ReactNode[] {
-  const pattern = /(\{(?:\*\*[^*]+\*\*|[^}]+)\}|\*\*[^*]+\*\*|__[^_]+__|\[[^\]]+\]\([^)]+\)|\[[^\]]+\])/g;
-  const tokens = text.split(pattern);
+  const tokens = text.split(MARKUP);
 
   return tokens.map((token, i) => {
     // {**bold + red**} or {red}
     if (token.startsWith("{") && token.endsWith("}")) {
       const inner = token.slice(1, -1);
       if (inner.startsWith("**") && inner.endsWith("**")) {
-        return <strong key={i} style={{ fontWeight: 700, color: RED }}>{inner.slice(2, -2)}</strong>;
+        return <strong key={i} style={{ fontWeight: 700, color: MARK }}>{inner.slice(2, -2)}</strong>;
       }
-      return <span key={i} style={{ color: RED }}>{inner}</span>;
+      return <span key={i} style={{ color: MARK }}>{inner}</span>;
     }
     // **bold**
     if (token.startsWith("**") && token.endsWith("**")) {
@@ -34,14 +44,14 @@ export function renderStyledText(text: string): ReactNode[] {
     }
     // __bold + red__ (legacy)
     if (token.startsWith("__") && token.endsWith("__")) {
-      return <strong key={i} style={{ fontWeight: 700, color: RED }}>{token.slice(2, -2)}</strong>;
+      return <strong key={i} style={{ fontWeight: 700, color: MARK }}>{token.slice(2, -2)}</strong>;
     }
     // [label](url)
     const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (linkMatch) return <StyledLink key={i} href={linkMatch[2]}>{linkMatch[1]}</StyledLink>;
-    // [text] → middle gray, one step lighter than surrounding text
+    // [text] → middle gray, at the surrounding text's weight
     if (token.startsWith("[") && token.endsWith("]")) {
-      return <span key={i} style={{ color: "#838383", fontWeight: "lighter" }}>{token.slice(1, -1)}</span>;
+      return <span key={i} style={{ color: MARK_MUTED }}>{token.slice(1, -1)}</span>;
     }
     return token;
   });
@@ -51,11 +61,12 @@ export function renderStyledText(text: string): ReactNode[] {
 function StyledLink({ href, children }: { href: string; children: ReactNode }) {
   const [hover, setHover] = useState(false);
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer"
+    // The click is the link's alone: on a slide, one anywhere else moves the player on.
+    <a href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-      style={{ position: "relative", display: "inline-block", color: RED, fontWeight: 600, textDecoration: "none" }}>
+      style={{ position: "relative", display: "inline-block", color: MARK, fontWeight: 600, textDecoration: "none" }}>
       {children}
-      <span style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: 4, background: RED, transformOrigin: "left", transform: hover ? "scaleX(1)" : "scaleX(0)", transition: "transform 0.2s" }} />
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: 4, background: MARK, transformOrigin: "left", transform: hover ? "scaleX(1)" : "scaleX(0)", transition: "transform 0.2s" }} />
     </a>
   );
 }
@@ -85,3 +96,12 @@ export function splitPauses(text: string): { wait: number; text: string }[] {
 
 /** Copy with its pauses taken out, for anywhere it is shown without a build. */
 export const stripPauses = (text: string) => splitPauses(text).map((p) => p.text).join("");
+
+/** Copy as plain words: no pauses, and the marking characters gone from around
+ * the text they mark. For naming a step in a list. */
+export const plainCopy = (text: string): string =>
+  stripPauses(text).split(MARKUP).map((token, i) => {
+    if (i % 2 === 0) return token;
+    const link = token.match(/^\[([^\]]+)\]\([^)]+\)$/);
+    return link ? link[1] : token.replace(/^(?:\{\*\*|\{|\*\*|__|\[)|(?:\*\*\}|\}|\*\*|__|\])$/g, "");
+  }).join("");

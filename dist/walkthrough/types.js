@@ -31,7 +31,7 @@
 // data-walkthrough="<id>" when it has one, and its path in the page when it
 // doesn't (see driver.ts). A mark is still worth adding to anything a demo
 // leans on, since it survives a re-ingest that moves the element.
-import { stripPauses } from "../ui/renderStyledText.js";
+import { plainCopy } from "../ui/renderStyledText.js";
 /** What a new project starts as: one step, running nothing, with no copy —
  * an unfilled field is left out of the layout rather than shown as a stand-in. */
 export const DEFAULT_WALKTHROUGH = {
@@ -50,8 +50,8 @@ export const slideOf = (step) => {
  * it became a slide and can't be seen, so it doesn't get to name it. */
 export function stepLabel(step) {
     const slide = slideOf(step);
-    const plain = (text) => text && stripPauses(text);
-    return slide ? { eyebrow: plain(slide.eyebrow), title: plain(slide.title) } : { eyebrow: step?.eyebrow, title: step?.title };
+    const plain = (text) => text && plainCopy(text);
+    return slide ? { eyebrow: plain(slide.eyebrow), title: plain(slide.title) } : { eyebrow: plain(step?.eyebrow), title: plain(step?.title) };
 }
 /** The project's contents: its listed steps, in order, each named by its list
  * label or else its title. Derived every time, like `appRuns`, so it can't fall
@@ -62,7 +62,7 @@ export function contentsOf(steps) {
         if (!step.listed)
             return [];
         // One line in a list: a title's line breaks fold into spaces.
-        const label = (step.listLabel || stepLabel(step).title || "").replace(/\s+/g, " ").trim();
+        const label = (plainCopy(step.listLabel ?? "") || stepLabel(step).title || "").replace(/\s+/g, " ").trim();
         return label ? [{ index, label }] : [];
     });
 }

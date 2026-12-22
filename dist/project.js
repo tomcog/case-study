@@ -1,4 +1,5 @@
 import { DEFAULT_WALKTHROUGH, contentOf } from "./walkthrough/types.js";
+import { foldIntroImage } from "./core.js";
 // ─── Project files ─────────────────────────────────────────────────
 // A project is one JSON object. These helpers make that object safe to move
 // between apps: versioned, migrated on load, and with site-relative asset paths
@@ -22,6 +23,13 @@ function stripSlidePanel(step) {
         return step;
     const { eyebrow, title, body, imageUrl, spotlight, callouts, ...rest } = step;
     return rest;
+}
+/** An Intro's image was one of its themes, and is now a field of its own. The
+ * fold does nothing to a slide already in that shape, and the fields are
+ * optional ones, so it needs no version of its own: a bump would have every
+ * consumer on an older package unable to read a newly saved project. */
+function introImageStep(step) {
+    return step.content?.kind === "slide" ? { ...step, content: { kind: "slide", screen: foldIntroImage(step.content.screen) } } : step;
 }
 /** Bring any saved project up to the current shape. Never throws: anything
  * that isn't an object falls back to one empty step, and an object without
@@ -48,7 +56,7 @@ export function migrate(raw) {
             steps: screens.map((screen, i) => ({
                 id: screen.id || `step-${i + 1}`,
                 advance: { on: "manual" },
-                content: { kind: "slide", screen },
+                content: { kind: "slide", screen: foldIntroImage(screen) },
             })),
             schemaVersion: SCHEMA_VERSION,
         };
@@ -57,7 +65,7 @@ export function migrate(raw) {
     const steps = Array.isArray(p.steps) ? p.steps : [];
     return {
         ...rest,
-        steps: (legacy.length ? steps.map((s, i) => foldStep(s, steps, i, legacy)) : steps.map(plainStep)).map(stripSlidePanel),
+        steps: (legacy.length ? steps.map((s, i) => foldStep(s, steps, i, legacy)) : steps.map(plainStep)).map(stripSlidePanel).map(introImageStep),
         schemaVersion: SCHEMA_VERSION,
     };
 }

@@ -1,4 +1,5 @@
 import { DEFAULT_WALKTHROUGH, contentOf } from "./walkthrough/types.js";
+import { foldIntroImage } from "./core.js";
 import type { ProjectPreview, Screen } from "./core.js";
 import type { StepContent, WalkthroughContent, WalkthroughStep } from "./walkthrough/types.js";
 
@@ -95,6 +96,14 @@ function stripSlidePanel(step: WalkthroughStep): WalkthroughStep {
   return rest;
 }
 
+/** An Intro's image was one of its themes, and is now a field of its own. The
+ * fold does nothing to a slide already in that shape, and the fields are
+ * optional ones, so it needs no version of its own: a bump would have every
+ * consumer on an older package unable to read a newly saved project. */
+function introImageStep(step: WalkthroughStep): WalkthroughStep {
+  return step.content?.kind === "slide" ? { ...step, content: { kind: "slide", screen: foldIntroImage(step.content.screen) } } : step;
+}
+
 interface LegacyStep {
   enter?: { app?: string; stage?: string; path?: string; state?: string };
   stage?: { src?: string; fit?: "center" | "fill" };
@@ -126,7 +135,7 @@ export function migrate(raw: unknown): ProjectContent {
       steps: screens.map((screen, i) => ({
         id: screen.id || `step-${i + 1}`,
         advance: { on: "manual" } as const,
-        content: { kind: "slide" as const, screen },
+        content: { kind: "slide" as const, screen: foldIntroImage(screen) },
       })),
       schemaVersion: SCHEMA_VERSION,
     };
@@ -136,7 +145,7 @@ export function migrate(raw: unknown): ProjectContent {
   const steps = Array.isArray(p.steps) ? p.steps : [];
   return {
     ...rest,
-    steps: (legacy.length ? steps.map((s, i) => foldStep(s, steps, i, legacy)) : steps.map(plainStep)).map(stripSlidePanel),
+    steps: (legacy.length ? steps.map((s, i) => foldStep(s, steps, i, legacy)) : steps.map(plainStep)).map(stripSlidePanel).map(introImageStep),
     schemaVersion: SCHEMA_VERSION,
   };
 }

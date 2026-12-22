@@ -16,7 +16,7 @@ export { LogoMark } from "./ui/LogoMark.js";
 export { PhoneMockup } from "./ui/PhoneMockup.js";
 export { ComputerFrame } from "./ui/ComputerFrame.js";
 export { renderStyledText, splitPauses, stripPauses } from "./ui/renderStyledText.js";
-export { Paragraphs, splitParagraphs, pausedParagraphs, built, pausedContainer, PARA_GAP } from "./core.js";
+export { Paragraphs, splitParagraphs, pausedParagraphs, built, pausedContainer, PARA_GAP, BODY_PARA_GAP } from "./core.js";
 export { WalkthroughPlayer as ProjectPlayer } from "./walkthrough/WalkthroughPlayer.js";
 export { WalkthroughBuilder as ProjectBuilder } from "./walkthrough/WalkthroughBuilder.js";
 export { sameOriginDriver } from "./walkthrough/driver.js";

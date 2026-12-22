@@ -616,7 +616,7 @@ export function Callouts({ items, boxFor, bounds, scrollX = 0 }: {
             pointerEvents: "none",
           }}
         >
-          <Paragraphs text={p.callout.text} styled />
+          <Paragraphs text={p.callout.text} />
         </div>
       ))}
     </>

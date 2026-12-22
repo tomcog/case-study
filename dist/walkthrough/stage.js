@@ -457,6 +457,6 @@ export function Callouts({ items, boxFor, bounds, scrollX = 0 }) {
                     lineHeight: 1.45,
                     color: INK,
                     pointerEvents: "none",
-                }, children: _jsx(Paragraphs, { text: p.callout.text, styled: true }) }, p.key)))] }));
+                }, children: _jsx(Paragraphs, { text: p.callout.text }) }, p.key)))] }));
 }
 //# sourceMappingURL=stage.js.map

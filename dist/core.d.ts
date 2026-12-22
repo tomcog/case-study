@@ -42,6 +42,8 @@ export interface Screen {
     linkStyle?: "ghost";
     basicTheme?: "light" | "dark" | "red" | "image";
     basicTextSide?: "left" | "right";
+    introImage?: boolean;
+    introImageSide?: "left" | "right";
     basicImage?: "off" | "fit" | "fill" | "bleed" | "desktop" | "mobile";
     imageTextDark?: boolean;
     showLogo?: boolean;
@@ -98,7 +100,8 @@ export declare function BleedBackdrop({ url, overlay, mono, half }: {
 }): import("react").JSX.Element;
 /** Which background image (if any) escapes the 16:9 stage to bleed the whole
  * container: the Basic 2-column "bleed" image (its half) and every Image-theme
- * background (full, or the left half for Intro). */
+ * background. An Intro's halves bleed too: the theme's color behind its text,
+ * and its image, when it has one, over whichever half it is on. */
 export declare function backdropFor(screen: Screen): React.ReactNode;
 export declare const screenVariants: Variants;
 export declare const reducedScreenVariants: Variants;
@@ -114,6 +117,9 @@ export declare const reducedItem: Variants;
 export declare function pausedContainer(root: React.RefObject<HTMLElement | null>): Variants;
 /** Space between paragraphs: 75% of the font size. */
 export declare const PARA_GAP = "0.75em";
+/** Between paragraphs of body text: this much more than a line break, at any
+ * size. Every `body` field is drawn with it. */
+export declare const BODY_PARA_GAP = 8;
 /** A copy field's paragraphs, in order, each still holding its line breaks.
  * Runs of blank lines count as one break, and empty paragraphs are dropped. */
 export declare function splitParagraphs(text?: string): string[];
@@ -137,18 +143,18 @@ export declare function built(...texts: (string | undefined)[]): {
     custom: number[];
     "data-build": number;
 };
-/** Copy as it was typed: a block per paragraph, PARA_GAP apart, and its line
+/** Copy as it was typed: a block per paragraph, `gap` apart, and its line
  * breaks kept. Spans rather than <p>, so it can sit inside a heading or a
- * blockquote. `styled` runs the inline markup (renderStyledText); `nowrap`
+ * blockquote. The inline markup is drawn everywhere (renderStyledText); `nowrap`
  * breaks only where the author did; `lead` goes in front of the first
  * paragraph, inline with it. Inside a slide's build, a run after a pause is
  * a variant child of its item, which times it (built); elsewhere the pause is
  * just dropped. Every place copy is drawn goes through here. */
-export declare function Paragraphs({ text, styled, nowrap, lead }: {
+export declare function Paragraphs({ text, nowrap, lead, gap }: {
     text?: string;
-    styled?: boolean;
     nowrap?: boolean;
     lead?: React.ReactNode;
+    gap?: number | string;
 }): import("react").JSX.Element;
 /** Numbered annotation dots overlaid on the Annotated (showcase) image, matching
  * the numbered callouts. When `onMove` is provided (edit mode) each dot is
@@ -172,6 +178,20 @@ export declare function basicColors(theme: "light" | "dark" | "red" | "image", i
     title: string;
     body: string;
 };
+/** Where an Intro's parts sit: the text's half, and the image's, if it has one.
+ * The two are independent, so the image can be behind the text, where it
+ * covers the theme's color, or behind the data points. */
+export declare function introSides(screen: Screen): {
+    textSide: "left" | "right";
+    imageSide?: "left" | "right";
+};
+/** An Intro has the solid themes only: the color behind its text, and the
+ * text's own. Its image is a separate element (`introImage`). */
+export declare const introTheme: (screen: Screen) => "red" | "dark" | "light";
+/** An Intro whose image was still a theme, as the image it has now beside the
+ * solid theme its text was drawn in. Anything else is returned as it is. Used
+ * on load, and when a slide with the Image theme is switched to an Intro. */
+export declare function foldIntroImage(screen: Screen): Screen;
 /** CTA pill for the Basic templates. Red/white by default (black on hover);
  * inverts to white/red on the Red theme where a red pill would vanish. */
 /** The slide's button, or null for none. A link opens its URL in a new tab; a
