@@ -61,6 +61,53 @@
       }
     },
     {
+      "id": "step-mxyyqwa0-951",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-1797959640743-764",
+          "layout": "basic1",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38"
+        }
+      }
+    },
+    {
+      "id": "step-mxyadt6i-189",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-1797918728752-78",
+          "layout": "basic1",
+          "basicTheme": "image",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "D.I.SC.O",
+          "body": "",
+          "list": [
+            "Details",
+            "Inventory",
+            "Scaling",
+            "Offers"
+          ],
+          "imageUrl": "/projects/events-presentation/images/greyson-joralemon-ORSGQc-2Ef8-unsplash.jpg",
+          "mono": true,
+          "overlay": false
+        }
+      }
+    },
+    {
       "id": "slide-2",
       "advance": {
         "on": "manual"
@@ -107,6 +154,28 @@
           "body": "",
           "imageUrl": "/projects/events-presentation/images/whiteboard.png",
           "overlay": false
+        }
+      }
+    },
+    {
+      "id": "step-mxy9x3zr-739",
+      "advance": {
+        "on": "manual"
+      },
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-1797917943972-357",
+          "layout": "quote",
+          "basicTheme": "dark",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "Burn, baby, burn.",
+          "body": "Disco Inferno",
+          "notes": "Quick overview: start, DISCO, publish\n• Start: the event list is home base. Early publish creates the shell (artist, venue, dates, a shareable link and a coming-soon page).\n• DISCO: Details, Inventory, Scaling, Offers, done in any order as info arrives.\n• Publish: the event goes up, and goes on sale when its offers start.\n• Line: “You start, you disco your way through, and you publish.”",
+          "showLogo": false
         }
       }
     },
