@@ -4,7 +4,7 @@ import { RED as ACCENT } from "../theme.js";
 /** A pill CTA linking to a case study: red background + white text by default,
  * black on hover; `ghost` is a white 1px outline with no fill instead. Renders an <a> when `href` is given (full navigation), else a
  * <button> (SPA navigation via `onClick`). */
-export function CaseStudyLink({ href, onClick, children, style, ghost = false }) {
+export function CaseStudyLink({ href, onClick, children, style, ghost = false, newTab = false }) {
     const [hover, setHover] = useState(false);
     const s = {
         display: "inline-flex",
@@ -28,7 +28,7 @@ export function CaseStudyLink({ href, onClick, children, style, ghost = false })
         onMouseLeave: () => setHover(false),
     };
     // External URLs open in a new tab (e.g. a Figma prototype).
-    const external = href ? /^https?:\/\//i.test(href) : false;
+    const external = newTab || (href ? /^https?:\/\//i.test(href) : false);
     return href ? (_jsx("a", { href: href, style: s, onClick: onClick, ...hoverProps, ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}), children: children })) : (_jsx("button", { type: "button", onClick: onClick, style: s, ...hoverProps, children: children }));
 }
 //# sourceMappingURL=CaseStudyLink.js.map

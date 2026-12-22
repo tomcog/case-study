@@ -61,7 +61,7 @@ export interface Screen {
   videoUrl?: string;   // "video" layout: YouTube/Vimeo/mp4 to embed
   linkUrl?: string;    // optional outbound CTA (e.g. a Figma prototype) — opens in a new tab
   linkLabel?: string;  // CTA button label (defaults to "View prototype", or "Next" for a next button)
-  linkAction?: "next"; // the button moves on to the next step instead of opening linkUrl; absent is a link
+  linkAction?: "none" | "link" | "next"; // what the button does: nothing (there isn't one), open linkUrl, or move on a step; absent, see buttonAction
   linkStyle?: "ghost"; // the button is a 1px white outline with no fill; absent is the filled default
   basicTheme?: "light" | "dark" | "red" | "image"; // Basic templates (image = basic1 only)
   basicTextSide?: "left" | "right"; // Basic 2-column and Intro: which half the text sits in (Intro's data points take the other)
@@ -304,6 +304,14 @@ export const PARA_GAP = "0.75em";
  * size. Every `body` field is drawn with it. */
 export const BODY_PARA_GAP = 8;
 
+/** A field holding only spaces keeps its place in the layout, one line high,
+ * and shows nothing. An empty field is left out of the layout altogether. */
+export const isBlank = (text?: string): boolean => !!text && text.trim() === "" && /[^\S\n]/.test(text);
+
+/** A plain (unmarked) field as it is drawn: a blank one is a space that can't
+ * collapse, so its line keeps its height. */
+const held = (text: string) => (isBlank(text) ? "\u00a0" : text);
+
 /** A copy field's paragraphs, in order, each still holding its line breaks.
  * Runs of blank lines count as one break, and empty paragraphs are dropped. */
 export function splitParagraphs(text?: string): string[] {
@@ -356,6 +364,8 @@ export function built(...texts: (string | undefined)[]): { custom: number[]; "da
 export function Paragraphs({ text, nowrap = false, lead, gap = PARA_GAP }: { text?: string; nowrap?: boolean; lead?: React.ReactNode; gap?: number | string }) {
   const building = useContext(BuildContext);
   const reduced = useReducedMotion();
+  // Nothing shows, so `lead` doesn't either.
+  if (isBlank(text)) return <span style={{ display: "block" }}>{"\u00a0"}</span>;
   return (
     <>
       {pausedParagraphs(text).paras.map((runs, i) => {
@@ -491,17 +501,34 @@ export function foldIntroImage(screen: Screen): Screen {
 
 /** CTA pill for the Basic templates. Red/white by default (black on hover);
  * inverts to white/red on the Red theme where a red pill would vanish. */
+/** A button's link as typed, made one the browser takes for an address: without
+ * a scheme, `example.com` would be read as a page of this site. A path on this
+ * site (`/…`, `#…`) stays one. */
+export function linkHref(url?: string): string | undefined {
+  const typed = url?.trim();
+  if (!typed) return undefined;
+  if (/^(?:https?:|mailto:|tel:|\/|#|\.)/i.test(typed)) return typed;
+  return `${/^(?:localhost|127\.0\.0\.1)(?:[:/]|$)/i.test(typed) ? "http" : "https"}://${typed}`;
+}
+
+/** What the slide's button does. Slides saved before "none" and "link" were
+ * stored say nothing: those have a link if one was ever filled in. */
+export const buttonAction = (screen: Screen): "none" | "link" | "next" =>
+  screen.linkAction ?? (screen.linkUrl || screen.linkLabel ? "link" : "none");
+
 /** The slide's button, or null for none. A link opens its URL in a new tab; a
  * next button moves the player on a step, and shows whether or not a URL was
  * ever typed. Either way a click on it is the button's alone — the player
  * also moves on for a click anywhere on a slide, and must not do it twice, or
  * at all for a link. */
 export function slideButton(screen: Screen, onNext?: () => void): { href?: string; label: string; next: boolean; onClick: (e: React.MouseEvent) => void } | null {
-  if (screen.linkAction === "next") {
-    return { label: screen.linkLabel || "Next", next: true, onClick: (e) => { e.stopPropagation(); onNext?.(); } };
+  const action = buttonAction(screen);
+  if (action === "none") return null;
+  if (action === "next") {
+    return { label: held(screen.linkLabel || "Next"), next: true, onClick: (e) => { e.stopPropagation(); onNext?.(); } };
   }
   if (!screen.linkUrl && !screen.linkLabel) return null;
-  return { href: screen.linkUrl, label: screen.linkLabel || "View prototype", next: false, onClick: (e) => e.stopPropagation() };
+  return { href: linkHref(screen.linkUrl), label: held(screen.linkLabel || "View prototype"), next: false, onClick: (e) => e.stopPropagation() };
 }
 
 /** `next` marks a button that moves on to the next step with a right arrow. */
@@ -518,10 +545,9 @@ export function BasicCtaButton({ href, label, theme, onClick, ghost = false, nex
     fontSize: 16, fontWeight: 600, cursor: "pointer", width: "fit-content", transition: "background 0.15s ease",
   };
   const hoverProps = { onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) };
-  const external = href ? /^https?:\/\//i.test(href) : false;
   const text = <>{label || "View prototype"}{next && <ArrowRight size={17} />}</>;
   return href
-    ? <a href={href} style={style} onClick={onClick} {...hoverProps} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{text}</a>
+    ? <a href={href} style={style} onClick={onClick} {...hoverProps} target="_blank" rel="noopener noreferrer">{text}</a>
     : <button type="button" style={style} onClick={onClick} {...hoverProps}>{text}</button>;
 }
 
@@ -566,7 +592,7 @@ export function BasicText({ screen, colors, item, theme, titleSize = 51, bodySiz
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
           {screen.list.map((text, i) => text && (
             <motion.li key={i} variants={item} {...built(text)} style={{ display: "flex", gap: 16, fontSize: bodySize, lineHeight: 1.6, letterSpacing: bodyLetterSpacing }}>
-              <span style={{ flex: "none", minWidth: "1.4em", fontWeight: 700, color: colors.eyebrow, fontVariantNumeric: "tabular-nums" }}>{i + 1}.</span>
+              <span style={{ visibility: isBlank(text) ? "hidden" : undefined, flex: "none", minWidth: "1.4em", fontWeight: 700, color: colors.eyebrow, fontVariantNumeric: "tabular-nums" }}>{i + 1}.</span>
               <span style={{ minWidth: 0, color: colors.title }}><Paragraphs text={text} /></span>
             </motion.li>
           ))}
@@ -713,7 +739,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
   // fills the height, and the button takes the slack above it.
   const ctaEl = hasCta ? (
     <motion.div variants={item} {...built()} style={{ marginTop: "auto", paddingTop: 32, width: "fit-content" }}>
-      <CaseStudyLink href={button.href} onClick={button.onClick} ghost={screen.linkStyle === "ghost"} style={{ fontSize: 17 * textScale, padding: screen.linkStyle === "ghost" ? "13px 25px" : "14px 26px", gap: 8 }}>
+      <CaseStudyLink href={button.href} newTab onClick={button.onClick} ghost={screen.linkStyle === "ghost"} style={{ fontSize: 17 * textScale, padding: screen.linkStyle === "ghost" ? "13px 25px" : "14px 26px", gap: 8 }}>
         {button.label} {button.next ? <ArrowRight size={18 * textScale} /> : <ExternalLink size={18 * textScale} />}
       </CaseStudyLink>
     </motion.div>
@@ -732,7 +758,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
           {(screen.metrics ?? []).map((m) => (
             <motion.div key={m.id} variants={item} {...built(m.label)} style={{ minWidth: 160 }}>
               <div style={{ fontSize: 76, fontWeight: 700, letterSpacing: "-0.03em", color: screen.accent, lineHeight: 1 }}>
-                {m.value}
+                {held(m.value)}
               </div>
               <div style={{ fontSize: 18, marginTop: 12, opacity: 0.7 }}><Paragraphs text={m.label} /></div>
             </motion.div>
@@ -744,7 +770,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
   } else if (screen.layout === "gallery") {
     // Triptych: header (any body text sits under the title) + a row of captioned images, each with a red index number.
     // An entry with neither an image nor a caption has nothing to show.
-    const imgs = (screen.images ?? []).filter((img) => img.url || img.caption?.trim());
+    const imgs = (screen.images ?? []).filter((img) => img.url || img.caption);
     // One row for up to 5 images; wrap at 5 per row once there are 6+.
     const cols = imgs.length >= 6 ? 5 : Math.max(imgs.length, 1);
     inner = (
@@ -765,8 +791,8 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
                 </LightboxTrigger>
               )}
               <div style={{ display: "flex", gap: 10, marginTop: img.url ? 14 : 0 }}>
-                {(() => { const num = img.number ?? String(i + 1).padStart(2, "0"); return num.trim() !== "" ? (
-                  <span style={{ color: screen.accent, fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{num}</span>
+                {(() => { const num = img.number ?? String(i + 1).padStart(2, "0"); return num !== "" ? (
+                  <span style={{ color: screen.accent, fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{held(num)}</span>
                 ) : null; })()}
                 <span style={{ fontSize: 14, opacity: 0.72, lineHeight: 1.4, whiteSpace: "pre-line" }}><Paragraphs text={img.caption} /></span>
               </div>
@@ -820,7 +846,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
     // Each cell is drawn only when it has something in it; the grid keeps the
     // filled ones in their places rather than closing up around a gap.
     const stat = screen.metrics?.[0];
-    const hasStat = !!(stat?.value?.trim() || stat?.label?.trim());
+    const hasStat = !!(stat?.value || stat?.label);
     const cellRadius = 12;
     const imgStyle: React.CSSProperties = { width: "100%", height: "100%", objectFit: "cover" };
     inner = (
@@ -839,8 +865,8 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
           )}
           {hasStat && (
             <motion.div variants={item} {...built(stat?.label)} style={{ gridColumn: "2 / 4", gridRow: "1", borderRadius: cellRadius, background: screen.accent, color: "#fff", padding: 28, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-              {stat?.value?.trim() && <div style={{ fontSize: 48, fontWeight: 700, letterSpacing: 0, lineHeight: 1 }}>{stat.value}</div>}
-              {stat?.label?.trim() && <div style={{ fontSize: 16, marginTop: stat.value?.trim() ? 10 : 0, opacity: 0.85 }}><Paragraphs text={stat.label} /></div>}
+              {stat?.value && <div style={{ fontSize: 48, fontWeight: 700, letterSpacing: 0, lineHeight: 1 }}>{held(stat.value)}</div>}
+              {stat?.label && <div style={{ fontSize: 16, marginTop: stat.value ? 10 : 0, opacity: 0.85 }}><Paragraphs text={stat.label} /></div>}
             </motion.div>
           )}
           {screen.imageUrl2 && (
@@ -848,7 +874,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
               <img src={screen.imageUrl2} alt="" style={imgStyle} />
             </motion.div>
           )}
-          {screen.body?.trim() && (
+          {screen.body && (
             <motion.div variants={item} {...built(screen.body)} style={{ gridColumn: "3", gridRow: "2", borderRadius: cellRadius, background: bg, padding: 22, display: "flex", alignItems: "center" }}>
               <div style={{ fontSize: 15, lineHeight: 1.5, opacity: 0.85 }}><Paragraphs text={screen.body} gap={BODY_PARA_GAP} /></div>
             </motion.div>

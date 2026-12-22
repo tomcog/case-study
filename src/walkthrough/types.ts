@@ -243,7 +243,8 @@ export const slideOf = (step?: WalkthroughStep): Screen | undefined => {
  * it became a slide and can't be seen, so it doesn't get to name it. */
 export function stepLabel(step?: WalkthroughStep): { eyebrow?: string; title?: string } {
   const slide = slideOf(step);
-  const plain = (text?: string) => text && plainCopy(text);
+  // A blank field holds a place on the slide, but it's no name.
+  const plain = (text?: string) => (text && plainCopy(text).trim()) || undefined;
   return slide ? { eyebrow: plain(slide.eyebrow), title: plain(slide.title) } : { eyebrow: plain(step?.eyebrow), title: plain(step?.title) };
 }
 

@@ -38,7 +38,7 @@ export interface Screen {
     videoUrl?: string;
     linkUrl?: string;
     linkLabel?: string;
-    linkAction?: "next";
+    linkAction?: "none" | "link" | "next";
     linkStyle?: "ghost";
     basicTheme?: "light" | "dark" | "red" | "image";
     basicTextSide?: "left" | "right";
@@ -122,6 +122,9 @@ export declare const PARA_GAP = "0.75em";
 /** Between paragraphs of body text: this much more than a line break, at any
  * size. Every `body` field is drawn with it. */
 export declare const BODY_PARA_GAP = 8;
+/** A field holding only spaces keeps its place in the layout, one line high,
+ * and shows nothing. An empty field is left out of the layout altogether. */
+export declare const isBlank: (text?: string) => boolean;
 /** A copy field's paragraphs, in order, each still holding its line breaks.
  * Runs of blank lines count as one break, and empty paragraphs are dropped. */
 export declare function splitParagraphs(text?: string): string[];
@@ -195,6 +198,13 @@ export declare const introTheme: (screen: Screen) => "red" | "dark" | "light";
 export declare function foldIntroImage(screen: Screen): Screen;
 /** CTA pill for the Basic templates. Red/white by default (black on hover);
  * inverts to white/red on the Red theme where a red pill would vanish. */
+/** A button's link as typed, made one the browser takes for an address: without
+ * a scheme, `example.com` would be read as a page of this site. A path on this
+ * site (`/…`, `#…`) stays one. */
+export declare function linkHref(url?: string): string | undefined;
+/** What the slide's button does. Slides saved before "none" and "link" were
+ * stored say nothing: those have a link if one was ever filled in. */
+export declare const buttonAction: (screen: Screen) => "none" | "link" | "next";
 /** The slide's button, or null for none. A link opens its URL in a new tab; a
  * next button moves the player on a step, and shows whether or not a URL was
  * ever typed. Either way a click on it is the button's alone — the player

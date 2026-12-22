@@ -7,7 +7,7 @@
 import { RED, DEFAULT_ACCENT } from "./theme.js";
 import {
   ACCENT, THEMES,
-  screenTheme, bleedBg, backdropFor, foldIntroImage, Stage, ScreenView,
+  buttonAction, screenTheme, bleedBg, backdropFor, foldIntroImage, Stage, ScreenView,
 } from "./core.js";
 import type { ScreenLayout, Theme, Screen } from "./core.js";
 import { Checkbox, Segment, SegmentedControl } from "@tomcoggia/ui";
@@ -94,6 +94,7 @@ export function SlideFields({ screen, update, logoSrc }: {
   update: (patch: Partial<Screen>) => void;
   logoSrc?: string;
 }) {
+  const button = buttonAction(screen);
   return (
     <>
         <Field label="Layout" collapsible>
@@ -256,18 +257,24 @@ export function SlideFields({ screen, update, logoSrc }: {
 
         <Field label="Button" collapsible>
           <SegmentedControl size="md" aria-label="What the button does" style={{ maxWidth: "100%", marginBottom: 6 }}>
-            <Segment selected={screen.linkAction !== "next"} onClick={() => update({ linkAction: undefined })}>Link</Segment>
-            <Segment selected={screen.linkAction === "next"} onClick={() => update({ linkAction: "next" })}>Next step</Segment>
+            {([["none", "None"], ["link", "Link"], ["next", "Next step"]] as const).map(([action, label]) => (
+              <Segment key={action} selected={button === action} onClick={() => update({ linkAction: action })}>{label}</Segment>
+            ))}
           </SegmentedControl>
-          {screen.linkAction !== "next" && (
-            <input value={screen.linkUrl ?? ""} onChange={(e) => update({ linkUrl: e.target.value })} placeholder="https://… (opens in a new tab)" style={inputStyle} />
+          {/* Typing keeps it a link, so clearing both fields doesn't turn it to None. */}
+          {button === "link" && (
+            <input value={screen.linkUrl ?? ""} onChange={(e) => update({ linkAction: "link", linkUrl: e.target.value })} placeholder="https://… (opens in a new tab)" style={inputStyle} />
           )}
-          <input value={screen.linkLabel ?? ""} onChange={(e) => update({ linkLabel: e.target.value })}
-            placeholder={screen.linkAction === "next" ? "Button label (default: Next)" : "Button label (default: View prototype)"} style={{ ...inputStyle, marginTop: 6 }} />
-          <SegmentedControl size="md" aria-label="How the button looks" style={{ maxWidth: "100%", marginTop: 6 }}>
-            <Segment selected={screen.linkStyle !== "ghost"} onClick={() => update({ linkStyle: undefined })}>Default</Segment>
-            <Segment selected={screen.linkStyle === "ghost"} onClick={() => update({ linkStyle: "ghost" })}>Ghost</Segment>
-          </SegmentedControl>
+          {button !== "none" && (
+            <>
+              <input value={screen.linkLabel ?? ""} onChange={(e) => update({ linkAction: button, linkLabel: e.target.value })}
+                placeholder={button === "next" ? "Button label (default: Next)" : "Button label (default: View prototype)"} style={{ ...inputStyle, marginTop: 6 }} />
+              <SegmentedControl size="md" aria-label="How the button looks" style={{ maxWidth: "100%", marginTop: 6 }}>
+                <Segment selected={screen.linkStyle !== "ghost"} onClick={() => update({ linkStyle: undefined })}>Default</Segment>
+                <Segment selected={screen.linkStyle === "ghost"} onClick={() => update({ linkStyle: "ghost" })}>Ghost</Segment>
+              </SegmentedControl>
+            </>
+          )}
         </Field>
 
         <Field label="Logo">

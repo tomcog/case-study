@@ -218,7 +218,7 @@ export function WalkthroughPlayer({ content, apps = [], startIndex = 0, projectI
  * reader is in marked. */
 function Contents({ title, entries, current, onJump }) {
     const heading = title?.trim();
-    return (_jsxs("nav", { "aria-label": heading || "Contents", style: { marginTop: 26 }, children: [heading && (_jsx("div", { style: { ...eyebrow, color: MUTED, fontSize: 12 }, children: _jsx(Paragraphs, { text: heading }) })), _jsx("ol", { style: { listStyle: "none", margin: 0, padding: 0, borderLeft: `1px solid ${LINE}` }, children: entries.map((entry, n) => {
+    return (_jsxs("nav", { "aria-label": heading || "Contents", style: { marginTop: 26 }, children: [title && (_jsx("div", { style: { ...eyebrow, color: MUTED, fontSize: 12 }, children: _jsx(Paragraphs, { text: title }) })), _jsx("ol", { style: { listStyle: "none", margin: 0, padding: 0, borderLeft: `1px solid ${LINE}` }, children: entries.map((entry, n) => {
                     const here = n === current;
                     return (_jsx("li", { children: _jsx("button", { type: "button", onClick: () => onJump(entry.index), "aria-current": here ? "step" : undefined, style: {
                                 display: "block",

@@ -431,9 +431,9 @@ function Contents({ title, entries, current, onJump }: { title?: string; entries
   const heading = title?.trim();
   return (
     <nav aria-label={heading || "Contents"} style={{ marginTop: 26 }}>
-      {heading && (
+      {title && (
         <div style={{ ...eyebrow, color: MUTED, fontSize: 12 }}>
-          <Paragraphs text={heading} />
+          <Paragraphs text={title} />
         </div>
       )}
       <ol style={{ listStyle: "none", margin: 0, padding: 0, borderLeft: `1px solid ${LINE}` }}>

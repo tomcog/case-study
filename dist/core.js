@@ -181,6 +181,12 @@ export const PARA_GAP = "0.75em";
 /** Between paragraphs of body text: this much more than a line break, at any
  * size. Every `body` field is drawn with it. */
 export const BODY_PARA_GAP = 8;
+/** A field holding only spaces keeps its place in the layout, one line high,
+ * and shows nothing. An empty field is left out of the layout altogether. */
+export const isBlank = (text) => !!text && text.trim() === "" && /[^\S\n]/.test(text);
+/** A plain (unmarked) field as it is drawn: a blank one is a space that can't
+ * collapse, so its line keeps its height. */
+const held = (text) => (isBlank(text) ? "\u00a0" : text);
 /** A copy field's paragraphs, in order, each still holding its line breaks.
  * Runs of blank lines count as one break, and empty paragraphs are dropped. */
 export function splitParagraphs(text) {
@@ -237,6 +243,9 @@ export function built(...texts) {
 export function Paragraphs({ text, nowrap = false, lead, gap = PARA_GAP }) {
     const building = useContext(BuildContext);
     const reduced = useReducedMotion();
+    // Nothing shows, so `lead` doesn't either.
+    if (isBlank(text))
+        return _jsx("span", { style: { display: "block" }, children: "\u00a0" });
     return (_jsx(_Fragment, { children: pausedParagraphs(text).paras.map((runs, i) => {
             const style = { display: "block", marginTop: i ? gap : 0, whiteSpace: nowrap ? "pre" : "pre-line" };
             // A paragraph that is one paused run arrives whole.
@@ -337,18 +346,35 @@ export function foldIntroImage(screen) {
 }
 /** CTA pill for the Basic templates. Red/white by default (black on hover);
  * inverts to white/red on the Red theme where a red pill would vanish. */
+/** A button's link as typed, made one the browser takes for an address: without
+ * a scheme, `example.com` would be read as a page of this site. A path on this
+ * site (`/…`, `#…`) stays one. */
+export function linkHref(url) {
+    const typed = url?.trim();
+    if (!typed)
+        return undefined;
+    if (/^(?:https?:|mailto:|tel:|\/|#|\.)/i.test(typed))
+        return typed;
+    return `${/^(?:localhost|127\.0\.0\.1)(?:[:/]|$)/i.test(typed) ? "http" : "https"}://${typed}`;
+}
+/** What the slide's button does. Slides saved before "none" and "link" were
+ * stored say nothing: those have a link if one was ever filled in. */
+export const buttonAction = (screen) => screen.linkAction ?? (screen.linkUrl || screen.linkLabel ? "link" : "none");
 /** The slide's button, or null for none. A link opens its URL in a new tab; a
  * next button moves the player on a step, and shows whether or not a URL was
  * ever typed. Either way a click on it is the button's alone — the player
  * also moves on for a click anywhere on a slide, and must not do it twice, or
  * at all for a link. */
 export function slideButton(screen, onNext) {
-    if (screen.linkAction === "next") {
-        return { label: screen.linkLabel || "Next", next: true, onClick: (e) => { e.stopPropagation(); onNext?.(); } };
+    const action = buttonAction(screen);
+    if (action === "none")
+        return null;
+    if (action === "next") {
+        return { label: held(screen.linkLabel || "Next"), next: true, onClick: (e) => { e.stopPropagation(); onNext?.(); } };
     }
     if (!screen.linkUrl && !screen.linkLabel)
         return null;
-    return { href: screen.linkUrl, label: screen.linkLabel || "View prototype", next: false, onClick: (e) => e.stopPropagation() };
+    return { href: linkHref(screen.linkUrl), label: held(screen.linkLabel || "View prototype"), next: false, onClick: (e) => e.stopPropagation() };
 }
 /** `next` marks a button that moves on to the next step with a right arrow. */
 export function BasicCtaButton({ href, label, theme, onClick, ghost = false, next = false }) {
@@ -364,10 +390,9 @@ export function BasicCtaButton({ href, label, theme, onClick, ghost = false, nex
         fontSize: 16, fontWeight: 600, cursor: "pointer", width: "fit-content", transition: "background 0.15s ease",
     };
     const hoverProps = { onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false) };
-    const external = href ? /^https?:\/\//i.test(href) : false;
     const text = _jsxs(_Fragment, { children: [label || "View prototype", next && _jsx(ArrowRight, { size: 17 })] });
     return href
-        ? _jsx("a", { href: href, style: style, onClick: onClick, ...hoverProps, ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}), children: text })
+        ? _jsx("a", { href: href, style: style, onClick: onClick, ...hoverProps, target: "_blank", rel: "noopener noreferrer", children: text })
         : _jsx("button", { type: "button", style: style, onClick: onClick, ...hoverProps, children: text });
 }
 /** The slide's button, if it has one, at the foot of the flex column it's in,
@@ -382,7 +407,7 @@ function BasicFootButton({ screen, item, theme, onNext, gap = 8 }) {
 export function BasicText({ screen, colors, item, theme, titleSize = 51, bodySize = 19, gap = B_GAP, bodyColor, bodyLetterSpacing = "-0.01em", titleLetterSpacing = "0", onNext, onImage }) {
     // The block fills its column's height, so an image under the body takes
     // what's left of it and shrinks rather than running off the slide.
-    return (_jsxs("div", { style: { display: "flex", flexDirection: "column", gap, height: "100%", flex: "0 1 auto", minHeight: 0 }, children: [screen.eyebrow && (_jsx("div", { style: { fontSize: 20, fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", lineHeight: 1, color: colors.eyebrow, whiteSpace: "pre-line", marginBottom: -10 }, children: _jsx(BuildContext.Provider, { value: false, children: _jsx(Paragraphs, { text: screen.eyebrow }) }) })), screen.title && (_jsx(motion.div, { variants: item, ...built(screen.title), style: { fontSize: titleSize, fontWeight: 700, letterSpacing: titleLetterSpacing, lineHeight: 1.3, color: colors.title, whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), screen.body && (_jsx(motion.div, { variants: item, ...built(screen.body), style: { fontSize: bodySize, fontWeight: 400, letterSpacing: bodyLetterSpacing, lineHeight: 1.6, color: bodyColor ?? colors.body }, children: _jsx(Paragraphs, { text: screen.body, gap: BODY_PARA_GAP }) })), screen.list && screen.list.some(Boolean) && (_jsx("ol", { style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }, children: screen.list.map((text, i) => text && (_jsxs(motion.li, { variants: item, ...built(text), style: { display: "flex", gap: 16, fontSize: bodySize, lineHeight: 1.6, letterSpacing: bodyLetterSpacing }, children: [_jsxs("span", { style: { flex: "none", minWidth: "1.4em", fontWeight: 700, color: colors.eyebrow, fontVariantNumeric: "tabular-nums" }, children: [i + 1, "."] }), _jsx("span", { style: { minWidth: 0, color: colors.title }, children: _jsx(Paragraphs, { text: text }) })] }, i))) })), screen.bodyImage && (_jsx(motion.div, { variants: item, ...built(), style: { flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column", alignItems: "flex-start" }, children: _jsx(LightboxTrigger, { onOpen: () => onImage?.(screen.bodyImage), style: { display: "flex", flexDirection: "column", minHeight: 0, maxWidth: "100%", maxHeight: "100%" }, children: _jsx("img", { src: screen.bodyImage, alt: "", style: { display: "block", maxWidth: "100%", maxHeight: "100%", minHeight: 0, objectFit: "contain", borderRadius: B_RADIUS } }) }) })), _jsx(BasicFootButton, { screen: screen, item: item, theme: theme, onNext: onNext })] }));
+    return (_jsxs("div", { style: { display: "flex", flexDirection: "column", gap, height: "100%", flex: "0 1 auto", minHeight: 0 }, children: [screen.eyebrow && (_jsx("div", { style: { fontSize: 20, fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", lineHeight: 1, color: colors.eyebrow, whiteSpace: "pre-line", marginBottom: -10 }, children: _jsx(BuildContext.Provider, { value: false, children: _jsx(Paragraphs, { text: screen.eyebrow }) }) })), screen.title && (_jsx(motion.div, { variants: item, ...built(screen.title), style: { fontSize: titleSize, fontWeight: 700, letterSpacing: titleLetterSpacing, lineHeight: 1.3, color: colors.title, whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), screen.body && (_jsx(motion.div, { variants: item, ...built(screen.body), style: { fontSize: bodySize, fontWeight: 400, letterSpacing: bodyLetterSpacing, lineHeight: 1.6, color: bodyColor ?? colors.body }, children: _jsx(Paragraphs, { text: screen.body, gap: BODY_PARA_GAP }) })), screen.list && screen.list.some(Boolean) && (_jsx("ol", { style: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }, children: screen.list.map((text, i) => text && (_jsxs(motion.li, { variants: item, ...built(text), style: { display: "flex", gap: 16, fontSize: bodySize, lineHeight: 1.6, letterSpacing: bodyLetterSpacing }, children: [_jsxs("span", { style: { visibility: isBlank(text) ? "hidden" : undefined, flex: "none", minWidth: "1.4em", fontWeight: 700, color: colors.eyebrow, fontVariantNumeric: "tabular-nums" }, children: [i + 1, "."] }), _jsx("span", { style: { minWidth: 0, color: colors.title }, children: _jsx(Paragraphs, { text: text }) })] }, i))) })), screen.bodyImage && (_jsx(motion.div, { variants: item, ...built(), style: { flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column", alignItems: "flex-start" }, children: _jsx(LightboxTrigger, { onOpen: () => onImage?.(screen.bodyImage), style: { display: "flex", flexDirection: "column", minHeight: 0, maxWidth: "100%", maxHeight: "100%" }, children: _jsx("img", { src: screen.bodyImage, alt: "", style: { display: "block", maxWidth: "100%", maxHeight: "100%", minHeight: 0, objectFit: "contain", borderRadius: B_RADIUS } }) }) })), _jsx(BasicFootButton, { screen: screen, item: item, theme: theme, onNext: onNext })] }));
 }
 // ─── A single rendered screen ──────────────────────────────────────
 export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = false, onAnnotationMove, logoSrc, footnote, onNext }) {
@@ -480,17 +505,17 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
     // with no URL has nowhere to go, so these layouts leave it out. It goes to
     // the foot of the slide: the layout spreads `footed` on its block, which then
     // fills the height, and the button takes the slack above it.
-    const ctaEl = hasCta ? (_jsx(motion.div, { variants: item, ...built(), style: { marginTop: "auto", paddingTop: 32, width: "fit-content" }, children: _jsxs(CaseStudyLink, { href: button.href, onClick: button.onClick, ghost: screen.linkStyle === "ghost", style: { fontSize: 17 * textScale, padding: screen.linkStyle === "ghost" ? "13px 25px" : "14px 26px", gap: 8 }, children: [button.label, " ", button.next ? _jsx(ArrowRight, { size: 18 * textScale }) : _jsx(ExternalLink, { size: 18 * textScale })] }) })) : null;
+    const ctaEl = hasCta ? (_jsx(motion.div, { variants: item, ...built(), style: { marginTop: "auto", paddingTop: 32, width: "fit-content" }, children: _jsxs(CaseStudyLink, { href: button.href, newTab: true, onClick: button.onClick, ghost: screen.linkStyle === "ghost", style: { fontSize: 17 * textScale, padding: screen.linkStyle === "ghost" ? "13px 25px" : "14px 26px", gap: 8 }, children: [button.label, " ", button.next ? _jsx(ArrowRight, { size: 18 * textScale }) : _jsx(ExternalLink, { size: 18 * textScale })] }) })) : null;
     const footed = hasCta ? { display: "flex", flexDirection: "column", minHeight: availH } : {};
     // ── Layout-specific composition ──
     let inner;
     if (screen.layout === "metrics") {
-        inner = (_jsxs("div", { style: { width: "100%", maxWidth: 1100, ...footed }, children: [eyebrowEl, titleEl, _jsx("div", { style: { display: "flex", flexWrap: "wrap", gap: 56, marginTop: 56 }, children: (screen.metrics ?? []).map((m) => (_jsxs(motion.div, { variants: item, ...built(m.label), style: { minWidth: 160 }, children: [_jsx("div", { style: { fontSize: 76, fontWeight: 700, letterSpacing: "-0.03em", color: screen.accent, lineHeight: 1 }, children: m.value }), _jsx("div", { style: { fontSize: 18, marginTop: 12, opacity: 0.7 }, children: _jsx(Paragraphs, { text: m.label }) })] }, m.id))) }), ctaEl] }));
+        inner = (_jsxs("div", { style: { width: "100%", maxWidth: 1100, ...footed }, children: [eyebrowEl, titleEl, _jsx("div", { style: { display: "flex", flexWrap: "wrap", gap: 56, marginTop: 56 }, children: (screen.metrics ?? []).map((m) => (_jsxs(motion.div, { variants: item, ...built(m.label), style: { minWidth: 160 }, children: [_jsx("div", { style: { fontSize: 76, fontWeight: 700, letterSpacing: "-0.03em", color: screen.accent, lineHeight: 1 }, children: held(m.value) }), _jsx("div", { style: { fontSize: 18, marginTop: 12, opacity: 0.7 }, children: _jsx(Paragraphs, { text: m.label }) })] }, m.id))) }), ctaEl] }));
     }
     else if (screen.layout === "gallery") {
         // Triptych: header (any body text sits under the title) + a row of captioned images, each with a red index number.
         // An entry with neither an image nor a caption has nothing to show.
-        const imgs = (screen.images ?? []).filter((img) => img.url || img.caption?.trim());
+        const imgs = (screen.images ?? []).filter((img) => img.url || img.caption);
         // One row for up to 5 images; wrap at 5 per row once there are 6+.
         const cols = imgs.length >= 6 ? 5 : Math.max(imgs.length, 1);
         inner = (_jsxs("div", { style: { width: "100%", maxWidth: 1160, ...footed }, children: [eyebrowEl, titleEl, bodyEl, _jsx("div", { style: { display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 32, marginTop: 48 }, children: imgs.map((img, i) => (_jsxs(motion.div, { variants: item, ...built(img.caption), style: { minWidth: 0 }, children: [img.url && (_jsx(LightboxTrigger, { onOpen: () => setLightbox({ src: img.url, caption: img.caption }), style: {
@@ -498,7 +523,7 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
                                     aspectRatio: "4 / 3", borderRadius: 10, overflow: "hidden",
                                 }, children: _jsx("img", { src: img.url, alt: "", style: { width: "100%", height: "100%", objectFit: "cover" } }) })), _jsxs("div", { style: { display: "flex", gap: 10, marginTop: img.url ? 14 : 0 }, children: [(() => {
                                         const num = img.number ?? String(i + 1).padStart(2, "0");
-                                        return num.trim() !== "" ? (_jsx("span", { style: { color: screen.accent, fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums" }, children: num })) : null;
+                                        return num !== "" ? (_jsx("span", { style: { color: screen.accent, fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums" }, children: held(num) })) : null;
                                     })(), _jsx("span", { style: { fontSize: 14, opacity: 0.72, lineHeight: 1.4, whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: img.caption }) })] })] }, img.id))) }), ctaEl] }));
     }
     else if (screen.layout === "showcase") {
@@ -511,10 +536,10 @@ export function ScreenView({ screen, play, reduced, cta, textScale = 1, card = f
         // Each cell is drawn only when it has something in it; the grid keeps the
         // filled ones in their places rather than closing up around a gap.
         const stat = screen.metrics?.[0];
-        const hasStat = !!(stat?.value?.trim() || stat?.label?.trim());
+        const hasStat = !!(stat?.value || stat?.label);
         const cellRadius = 12;
         const imgStyle = { width: "100%", height: "100%", objectFit: "cover" };
-        inner = (_jsxs("div", { style: { width: "100%", maxWidth: 1160, ...footed }, children: [eyebrowEl, screen.title && (_jsx(motion.h2, { variants: item, ...built(screen.title), style: { fontSize: 36, lineHeight: 1.1, fontWeight: 700, margin: "0 0 28px", whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), _jsxs("div", { style: { display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 18, height: 360 }, children: [screen.imageUrl && (_jsx(motion.div, { variants: item, ...built(), style: { gridColumn: "1", gridRow: "1 / 3", borderRadius: cellRadius, overflow: "hidden" }, children: _jsx("img", { src: screen.imageUrl, alt: "", style: imgStyle }) })), hasStat && (_jsxs(motion.div, { variants: item, ...built(stat?.label), style: { gridColumn: "2 / 4", gridRow: "1", borderRadius: cellRadius, background: screen.accent, color: "#fff", padding: 28, display: "flex", flexDirection: "column", justifyContent: "center" }, children: [stat?.value?.trim() && _jsx("div", { style: { fontSize: 48, fontWeight: 700, letterSpacing: 0, lineHeight: 1 }, children: stat.value }), stat?.label?.trim() && _jsx("div", { style: { fontSize: 16, marginTop: stat.value?.trim() ? 10 : 0, opacity: 0.85 }, children: _jsx(Paragraphs, { text: stat.label }) })] })), screen.imageUrl2 && (_jsx(motion.div, { variants: item, ...built(), style: { gridColumn: "2", gridRow: "2", borderRadius: cellRadius, overflow: "hidden" }, children: _jsx("img", { src: screen.imageUrl2, alt: "", style: imgStyle }) })), screen.body?.trim() && (_jsx(motion.div, { variants: item, ...built(screen.body), style: { gridColumn: "3", gridRow: "2", borderRadius: cellRadius, background: bg, padding: 22, display: "flex", alignItems: "center" }, children: _jsx("div", { style: { fontSize: 15, lineHeight: 1.5, opacity: 0.85 }, children: _jsx(Paragraphs, { text: screen.body, gap: BODY_PARA_GAP }) }) }))] }), ctaEl] }));
+        inner = (_jsxs("div", { style: { width: "100%", maxWidth: 1160, ...footed }, children: [eyebrowEl, screen.title && (_jsx(motion.h2, { variants: item, ...built(screen.title), style: { fontSize: 36, lineHeight: 1.1, fontWeight: 700, margin: "0 0 28px", whiteSpace: "pre-line" }, children: _jsx(Paragraphs, { text: screen.title }) })), _jsxs("div", { style: { display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 18, height: 360 }, children: [screen.imageUrl && (_jsx(motion.div, { variants: item, ...built(), style: { gridColumn: "1", gridRow: "1 / 3", borderRadius: cellRadius, overflow: "hidden" }, children: _jsx("img", { src: screen.imageUrl, alt: "", style: imgStyle }) })), hasStat && (_jsxs(motion.div, { variants: item, ...built(stat?.label), style: { gridColumn: "2 / 4", gridRow: "1", borderRadius: cellRadius, background: screen.accent, color: "#fff", padding: 28, display: "flex", flexDirection: "column", justifyContent: "center" }, children: [stat?.value && _jsx("div", { style: { fontSize: 48, fontWeight: 700, letterSpacing: 0, lineHeight: 1 }, children: held(stat.value) }), stat?.label && _jsx("div", { style: { fontSize: 16, marginTop: stat.value ? 10 : 0, opacity: 0.85 }, children: _jsx(Paragraphs, { text: stat.label }) })] })), screen.imageUrl2 && (_jsx(motion.div, { variants: item, ...built(), style: { gridColumn: "2", gridRow: "2", borderRadius: cellRadius, overflow: "hidden" }, children: _jsx("img", { src: screen.imageUrl2, alt: "", style: imgStyle }) })), screen.body && (_jsx(motion.div, { variants: item, ...built(screen.body), style: { gridColumn: "3", gridRow: "2", borderRadius: cellRadius, background: bg, padding: 22, display: "flex", alignItems: "center" }, children: _jsx("div", { style: { fontSize: 15, lineHeight: 1.5, opacity: 0.85 }, children: _jsx(Paragraphs, { text: screen.body, gap: BODY_PARA_GAP }) }) }))] }), ctaEl] }));
     }
     else if (screen.layout === "cover") {
         // Title Card: the Basic 1-column template with larger text (scale 1.25).
