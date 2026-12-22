@@ -23,7 +23,7 @@
           "body": "Self-service event creation & management for Ticketmaster clients\n\nDecember 22, 2026",
           "imageUrl": "/projects/events-presentation/images/events-bg-blue-crowd.jpg",
           "showLogo": true,
-          "linkAction": "next",
+          "linkAction": "none",
           "linkLabel": "Begin"
         }
       }
@@ -56,37 +56,7 @@
             "Disjointed tools developed in isolation",
             "Lack of client-facing capabilities created dependency on (and expense for) Ticketmaster"
           ],
-          "linkAction": "next"
-        }
-      }
-    },
-    {
-      "id": "step-mxyadt6i-189",
-      "advance": {
-        "on": "manual"
-      },
-      "content": {
-        "kind": "slide",
-        "screen": {
-          "id": "s-1797918728752-78",
-          "layout": "basic1",
-          "basicTheme": "image",
-          "theme": "light",
-          "bg": "#ffffff",
-          "fg": "#1a1a1a",
-          "accent": "#E51A38",
-          "title": "D.I.SC.O",
-          "body": "",
-          "list": [
-            "Details",
-            "Inventory",
-            "Scaling",
-            "Offers"
-          ],
-          "imageUrl": "/projects/events-presentation/images/greyson-joralemon-ORSGQc-2Ef8-unsplash.jpg",
-          "mono": true,
-          "overlay": false,
-          "linkAction": "next"
+          "linkAction": "none"
         }
       }
     },
@@ -115,7 +85,7 @@
           "introImage": true,
           "imageUrl": "/projects/events-presentation/images/research-journey-map.webp",
           "introImageSide": "right",
-          "linkAction": "next"
+          "linkAction": "none"
         }
       }
     },
@@ -150,7 +120,6 @@
               "caption": "EMT"
             }
           ],
-          "linkAction": "next",
           "showLogo": false
         }
       },
@@ -172,8 +141,7 @@
           "accent": "#E51A38",
           "notes": "this shows scaling hell",
           "imageUrl": "/projects/events-presentation/images/scaling-hell.webp",
-          "title": "Welcome to “Scaling Hell”",
-          "linkAction": "next"
+          "title": "Welcome to “Scaling Hell”"
         }
       },
       "advance": {
@@ -223,43 +191,62 @@
       }
     },
     {
-      "id": "step-mxy9x3zr-739",
+      "id": "step-mxyadt6i-189",
       "advance": {
         "on": "manual"
       },
       "content": {
         "kind": "slide",
         "screen": {
-          "id": "s-1797917943972-357",
-          "layout": "quote",
-          "basicTheme": "dark",
+          "id": "s-1797918728752-78",
+          "layout": "basic1",
+          "basicTheme": "image",
           "theme": "light",
           "bg": "#ffffff",
           "fg": "#1a1a1a",
           "accent": "#E51A38",
-          "title": "Burn, baby, burn.",
-          "body": "Disco Inferno",
-          "notes": "Quick overview: start, DISCO, publish\n• Start: the event list is home base. Early publish creates the shell (artist, venue, dates, a shareable link and a coming-soon page).\n• DISCO: Details, Inventory, Scaling, Offers, done in any order as info arrives.\n• Publish: the event goes up, and goes on sale when its offers start.\n• Line: “You start, you disco your way through, and you publish.”",
-          "showLogo": false
+          "title": " \n\n",
+          "body": "",
+          "list": [
+            "Details",
+            "Inventory",
+            "Scaling",
+            "Offers"
+          ],
+          "imageUrl": "/projects/events-presentation/images/greyson-joralemon-ORSGQc-2Ef8-unsplash.jpg",
+          "mono": true,
+          "overlay": false,
+          "linkAction": "none"
         }
       }
     },
     {
-      "id": "slide-4",
+      "id": "step-mxz0nb5g-658",
       "advance": {
         "on": "manual"
       },
       "content": {
         "kind": "slide",
         "screen": {
-          "id": "s-4",
+          "id": "s-1797918728752-78",
           "layout": "basic1",
-          "basicTheme": "light",
+          "basicTheme": "image",
           "theme": "light",
           "bg": "#ffffff",
           "fg": "#1a1a1a",
           "accent": "#E51A38",
-          "title": "Demo: event list"
+          "title": "D.I.SC.O",
+          "body": "",
+          "list": [
+            "Details",
+            "Inventory",
+            "Scaling",
+            "Offers"
+          ],
+          "imageUrl": "/projects/events-presentation/images/greyson-joralemon-ORSGQc-2Ef8-unsplash.jpg",
+          "mono": true,
+          "overlay": false,
+          "linkAction": "none"
         }
       }
     },
@@ -273,31 +260,17 @@
         "screen": {
           "id": "s-5",
           "layout": "basic1",
-          "basicTheme": "light",
+          "basicTheme": "red",
           "theme": "light",
           "bg": "#ffffff",
           "fg": "#1a1a1a",
           "accent": "#E51A38",
-          "title": "Demo: dashboard (DISCO)"
-        }
-      }
-    },
-    {
-      "id": "slide-6",
-      "advance": {
-        "on": "manual"
-      },
-      "content": {
-        "kind": "slide",
-        "screen": {
-          "id": "s-6",
-          "layout": "basic1",
-          "basicTheme": "light",
-          "theme": "light",
-          "bg": "#ffffff",
-          "fg": "#1a1a1a",
-          "accent": "#E51A38",
-          "title": "Details"
+          "title": "[Ticketmaster Prototype]\nEvents",
+          "linkAction": "link",
+          "linkUrl": "http://localhost:5173/",
+          "imageUrl": "/projects/events-presentation/images/whiteboard.png",
+          "body": "",
+          "linkLabel": "View prototype"
         }
       }
     },
@@ -310,109 +283,58 @@
         "kind": "slide",
         "screen": {
           "id": "s-7",
-          "layout": "basic1",
-          "basicTheme": "light",
+          "layout": "cover",
+          "basicTheme": "image",
           "theme": "light",
           "bg": "#ffffff",
           "fg": "#1a1a1a",
           "accent": "#E51A38",
-          "title": "Seat map"
+          "title": "",
+          "imageUrl": "/projects/events-presentation/images/eventbase-map-operations-chart.webp",
+          "overlay": false
         }
       }
     },
     {
-      "id": "slide-8",
-      "advance": {
-        "on": "manual"
-      },
+      "id": "step-mxz1eok7-384",
       "content": {
         "kind": "slide",
         "screen": {
-          "id": "s-8",
+          "id": "s-1797960959284-172",
           "layout": "basic1",
-          "basicTheme": "light",
+          "basicTheme": "image",
           "theme": "light",
           "bg": "#ffffff",
           "fg": "#1a1a1a",
           "accent": "#E51A38",
-          "title": "The kill demo"
+          "notes": "Remember me?",
+          "imageUrl": "/projects/events-presentation/images/scaling-hell.webp",
+          "title": "Remember me?"
         }
+      },
+      "advance": {
+        "on": "manual"
       }
     },
     {
-      "id": "slide-9",
-      "advance": {
-        "on": "manual"
-      },
+      "id": "step-mxz1tbou-873",
       "content": {
         "kind": "slide",
         "screen": {
-          "id": "s-9",
-          "layout": "basic1",
-          "basicTheme": "light",
+          "id": "s-1797964791150-257",
+          "layout": "cover",
+          "basicTheme": "image",
           "theme": "light",
           "bg": "#ffffff",
           "fg": "#1a1a1a",
           "accent": "#E51A38",
-          "title": "Offers"
+          "eyebrow": "Design System",
+          "title": "Aurora",
+          "imageUrl": "/projects/events-presentation/images/astronomy-aurora-borealis-nature-northern-lights-norway-phenomenon-sky-starry-night-stars-1561187-2x.jpg"
         }
-      }
-    },
-    {
-      "id": "slide-10",
+      },
       "advance": {
         "on": "manual"
-      },
-      "content": {
-        "kind": "slide",
-        "screen": {
-          "id": "s-10",
-          "layout": "basic1",
-          "basicTheme": "light",
-          "theme": "light",
-          "bg": "#ffffff",
-          "fg": "#1a1a1a",
-          "accent": "#E51A38",
-          "title": "Publish"
-        }
-      }
-    },
-    {
-      "id": "slide-11",
-      "advance": {
-        "on": "manual"
-      },
-      "content": {
-        "kind": "slide",
-        "screen": {
-          "id": "s-11",
-          "layout": "basic1",
-          "basicTheme": "light",
-          "theme": "light",
-          "bg": "#ffffff",
-          "fg": "#1a1a1a",
-          "accent": "#E51A38",
-          "title": "Zoom out"
-        }
-      }
-    },
-    {
-      "id": "slide-12",
-      "advance": {
-        "on": "manual"
-      },
-      "content": {
-        "kind": "slide",
-        "screen": {
-          "id": "s-12",
-          "layout": "basic1",
-          "basicTheme": "light",
-          "theme": "light",
-          "bg": "#ffffff",
-          "fg": "#1a1a1a",
-          "accent": "#E51A38",
-          "title": "Aurora and close"
-        }
       }
     }
   ],
