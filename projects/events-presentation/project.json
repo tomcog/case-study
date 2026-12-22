@@ -61,24 +61,6 @@
       }
     },
     {
-      "id": "step-mxyyqwa0-951",
-      "advance": {
-        "on": "manual"
-      },
-      "content": {
-        "kind": "slide",
-        "screen": {
-          "id": "s-1797959640743-764",
-          "layout": "basic1",
-          "basicTheme": "light",
-          "theme": "light",
-          "bg": "#ffffff",
-          "fg": "#1a1a1a",
-          "accent": "#E51A38"
-        }
-      }
-    },
-    {
       "id": "step-mxyadt6i-189",
       "advance": {
         "on": "manual"
@@ -103,7 +85,8 @@
           ],
           "imageUrl": "/projects/events-presentation/images/greyson-joralemon-ORSGQc-2Ef8-unsplash.jpg",
           "mono": true,
-          "overlay": false
+          "overlay": false,
+          "linkAction": "next"
         }
       }
     },
@@ -126,13 +109,95 @@
           "body": "",
           "list": [
             "Event creation isn't always linear",
-            "Majority of time spent on map-based operations",
+            "Majority of time spent on seat-based operations",
             "Some pain points couldn't wait"
           ],
           "introImage": true,
           "imageUrl": "/projects/events-presentation/images/research-journey-map.webp",
-          "introImageSide": "right"
+          "introImageSide": "right",
+          "linkAction": "next"
         }
+      }
+    },
+    {
+      "id": "step-mxyz0ty3-881",
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-1797960125054-766",
+          "layout": "gallery",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "title": "State of the State",
+          "body": "About those pain points...",
+          "images": [
+            {
+              "id": "g-1797960130972",
+              "url": "/projects/events-presentation/images/legacy-host.webp",
+              "caption": "HOST"
+            },
+            {
+              "id": "g-1797960185395",
+              "url": "/projects/events-presentation/images/legacy-screenshot-emt-qualified_offer.png",
+              "caption": "Offers (not available to clients)"
+            },
+            {
+              "id": "g-1797960208590",
+              "url": "/projects/events-presentation/images/legacy-screenshot-emt-getting_started-2.png",
+              "caption": "EMT"
+            }
+          ],
+          "linkAction": "next",
+          "showLogo": false
+        }
+      },
+      "advance": {
+        "on": "manual"
+      }
+    },
+    {
+      "id": "step-mxyzj704-777",
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-1797960959284-172",
+          "layout": "basic1",
+          "basicTheme": "image",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "notes": "this shows scaling hell",
+          "imageUrl": "/projects/events-presentation/images/scaling-hell.webp",
+          "title": "Welcome to “Scaling Hell”",
+          "linkAction": "next"
+        }
+      },
+      "advance": {
+        "on": "manual"
+      }
+    },
+    {
+      "id": "step-mxz07v9m-258",
+      "content": {
+        "kind": "slide",
+        "screen": {
+          "id": "s-1797962110474-716",
+          "layout": "basic1",
+          "basicTheme": "light",
+          "theme": "light",
+          "bg": "#ffffff",
+          "fg": "#1a1a1a",
+          "accent": "#E51A38",
+          "bodyImage": "/projects/events-presentation/images/Scaling-Sandbox-2x-2.png",
+          "title": "Stopgap: {Scaling Sandbox}"
+        }
+      },
+      "advance": {
+        "on": "manual"
       }
     },
     {
