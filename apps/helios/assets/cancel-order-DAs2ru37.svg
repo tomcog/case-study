@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon - Cancelled order" clip-path="url(#clip0_0_78)">
+<path id="Icon" d="M30.4379 2.66667H10.6667V58.6667H53.3333V25.5621L30.4379 2.66667ZM16 53.3333V8H26.6667V29.3333H48V53.3333H16ZM44.2288 24L32 11.7712V24H44.2288Z" fill-rule="evenodd" clip-rule="evenodd" fill="#959CA4"/>
+<rect id="Rectangle 93" y="58.3567" width="82.5288" height="8" transform="rotate(-45 0 58.3567)" fill="#B02C25"/>
+</g>
+<defs>
+<clipPath id="clip0_0_78">
+<rect width="64" height="64" fill="white"/>
+</clipPath>
+</defs>
+</svg>
