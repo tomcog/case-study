@@ -29,7 +29,12 @@ export function Lightbox({ src, onClose, caption, title, }) {
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
     }, [onClose]);
-    return createPortal(_jsxs("div", { onClick: onClose, style: {
+    return createPortal(_jsxs("div", { 
+        // React passes a portal's clicks on to whatever rendered it. A slide would take one as a click to go on.
+        onClick: (e) => {
+            e.stopPropagation();
+            onClose();
+        }, style: {
             position: "fixed",
             inset: 0,
             zIndex: 300,
@@ -103,7 +108,12 @@ export function LightboxTrigger({ onOpen, children, style, title, disabled, }) {
     const [hover, setHover] = useState(false);
     if (disabled)
         return _jsx(_Fragment, { children: children });
-    return (_jsxs("div", { onClick: onOpen, onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false), title: title, style: { position: "relative", cursor: "pointer", ...style }, children: [children, _jsx("div", { style: {
+    return (_jsxs("div", { 
+        // Opening the image is all this click does: a slide also advances on a click.
+        onClick: (e) => {
+            e.stopPropagation();
+            onOpen();
+        }, onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false), title: title, style: { position: "relative", cursor: "pointer", ...style }, children: [children, _jsx("div", { style: {
                     position: "absolute",
                     inset: 0,
                     display: "flex",
