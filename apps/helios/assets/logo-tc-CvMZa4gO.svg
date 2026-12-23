@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="logo-tc" clip-path="url(#clip0_0_11)">
+<g id="icon">
+<path d="M8 0C11.7851 0 14.956 2.62868 15.7872 6.16H14.6308C13.8261 3.25374 11.1624 1.12 8 1.12C4.20028 1.12 1.12 4.20028 1.12 8C1.12 11.7997 4.20028 14.88 8 14.88C11.1624 14.88 13.8261 12.7463 14.6308 9.84H15.7872C14.956 13.3713 11.7851 16 8 16C3.58172 16 0 12.4183 0 8C0 3.58172 3.58172 0 8 0Z" fill="white"/>
+<path d="M12.2894 5.36H8.57203V13.3952H7.45203V5.36H3.68687V4.24H12.2894V5.36Z" fill="white"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_11">
+<rect width="16" height="16" fill="white"/>
+</clipPath>
+</defs>
+</svg>
